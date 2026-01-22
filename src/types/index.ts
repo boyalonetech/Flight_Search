@@ -1,0 +1,82 @@
+export interface Airport {
+  iataCode: string;
+  name: string;
+  city: string;
+  country: string;
+}
+
+export interface Airline {
+  code: string;
+  name: string;
+  logoUrl: string;
+}
+
+export interface FlightSegment {
+  id: string;
+  departure: {
+    airport: Airport;
+    time: string;
+    terminal?: string;
+  };
+  arrival: {
+    airport: Airport;
+    time: string;
+    terminal?: string;
+  };
+  duration: number; // in minutes
+  airline: Airline;
+  flightNumber: string;
+  aircraft?: string;
+}
+
+export interface FlightOffer {
+  id: string;
+  price: {
+    amount: number;
+    currency: string;
+  };
+  segments: FlightSegment[];
+  duration: number; // total duration in minutes
+  stops: number;
+  bookingUrl?: string;
+  isBestDeal?: boolean;
+  priceHistory?: PricePoint[];
+}
+
+export interface PricePoint {
+  date: string;
+  price: number;
+}
+
+export interface SearchFilters {
+  minPrice: number;
+  maxPrice: number;
+  airlines: string[];
+  stops: number[]; // 0, 1, 2
+  departureTime: {
+    start: string;
+    end: string;
+  };
+  arrivalTime: {
+    start: string;
+    end: string;
+  };
+  duration: {
+    min: number;
+    max: number;
+  };
+}
+
+export interface SearchParams {
+  origin: string;
+  destination: string;
+  departureDate: string;
+  returnDate?: string;
+  passengers: {
+    adults: number;
+    children: number;
+    infants: number;
+  };
+  cabinClass: "economy" | "premium_economy" | "business" | "first";
+  tripType: "one-way" | "round-trip" | "multi-city";
+}
