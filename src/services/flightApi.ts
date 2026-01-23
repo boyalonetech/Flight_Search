@@ -1,37 +1,29 @@
 import axios from "axios";
-import { FlightOffer, SearchParams, Airport } from "@/types";
+import { FlightOffer, SearchParams, Airport, PricePoint } from "@/types";
 
-// Amadeus API credentials (you should use environment variables in production)
-// Update these lines in flightApi.ts
+// Amadeus API credentials
 const AMADEUS_API_KEY = import.meta.env.VITE_AMADEUS_API_KEY;
 const AMADEUS_API_SECRET = import.meta.env.VITE_AMADEUS_API_SECRET;
-const mockAirlines = [
-  {
-    code: "AA",
-    name: "American Airlines",
-    logoUrl: "https://logo.clearbit.com/aa.com",
-  },
-  {
-    code: "DL",
-    name: "Delta Air Lines",
-    logoUrl: "https://logo.clearbit.com/delta.com",
-  },
-  {
-    code: "UA",
-    name: "United Airlines",
-    logoUrl: "https://logo.clearbit.com/united.com",
-  },
-  {
-    code: "BA",
-    name: "British Airways",
-    logoUrl: "https://logo.clearbit.com/britishairways.com",
-  },
-  {
-    code: "EK",
-    name: "Emirates",
-    logoUrl: "https://logo.clearbit.com/emirates.com",
-  },
-];
+
+// Airline mapping
+const AIRLINE_MAPPING: Record<string, string> = {
+  AA: "American Airlines",
+  DL: "Delta Air Lines",
+  UA: "United Airlines",
+  BA: "British Airways",
+  EK: "Emirates",
+  LH: "Lufthansa",
+  AF: "Air France",
+  KL: "KLM",
+  VS: "Virgin Atlantic",
+  SQ: "Singapore Airlines",
+  CX: "Cathay Pacific",
+  B6: "JetBlue",
+  AS: "Alaska Airlines",
+  WN: "Southwest Airlines",
+  NK: "Spirit Airlines",
+  F9: "Frontier Airlines",
+};
 
 export class FlightApiService {
   private static instance: FlightApiService;
@@ -49,15 +41,23 @@ export class FlightApiService {
   }
 
   private async getAccessToken(): Promise<string> {
-    // Check if token is still valid (expires in 30 minutes)
-    if (this.accessToken && this.tokenExpiry && Date.now() < this.tokenExpiry) {
-      return this.accessToken;
+    // Check if token is still valid
+    const token = this.accessToken;
+    if (token && this.tokenExpiry && Date.now() < this.tokenExpiry) {
+      return token;
     }
 
     try {
+      console.log("🔑 Getting access token...");
+
+      const formData = new URLSearchParams();
+      formData.append("grant_type", "client_credentials");
+      formData.append("client_id", AMADEUS_API_KEY || "");
+      formData.append("client_secret", AMADEUS_API_SECRET || "");
+
       const response = await axios.post(
         "https://test.api.amadeus.com/v1/security/oauth2/token",
-        `grant_type=client_credentials&client_id=${AMADEUS_API_KEY}&client_secret=${AMADEUS_API_SECRET}`,
+        formData.toString(),
         {
           headers: {
             "Content-Type": "application/x-www-form-urlencoded",
@@ -67,10 +67,18 @@ export class FlightApiService {
 
       this.accessToken = response.data.access_token;
       this.tokenExpiry = Date.now() + response.data.expires_in * 1000;
-      return this.accessToken;
-    } catch (error) {
-      console.error("Failed to get Amadeus access token:", error);
-      throw new Error("Failed to authenticate with flight API");
+      console.log("✅ Access token obtained");
+      return this.accessToken!;
+    } catch (error: any) {
+      console.error(
+        "❌ Failed to get access token:",
+        error.response?.data || error.message
+      );
+      throw new Error(
+        `Authentication failed: ${
+          error.response?.data?.error_description || error.message
+        }`
+      );
     }
   }
 
@@ -79,20 +87,20 @@ export class FlightApiService {
   }
 
   async searchFlights(params: SearchParams): Promise<FlightOffer[]> {
+    console.log("🔍 Searching flights with params:", params);
+
     try {
       const token = await this.getAccessToken();
 
-      // Prepare request parameters
-      const requestBody: any = {
+      // Create a simple, valid request body
+      const requestBody = {
         currencyCode: "USD",
         originDestinations: [
           {
-            id: "1",
-            originLocationCode: params.origin,
-            destinationLocationCode: params.destination,
+            originLocationCode: params.origin.toUpperCase(),
+            destinationLocationCode: params.destination.toUpperCase(),
             departureDateTimeRange: {
               date: params.departureDate,
-              time: "10:00:00",
             },
           },
         ],
@@ -100,47 +108,15 @@ export class FlightApiService {
           {
             id: "1",
             travelerType: "ADULT",
-            fareOptions: ["STANDARD"],
           },
-          ...(params.passengers.children > 0
-            ? [
-                {
-                  id: "2",
-                  travelerType: "CHILD",
-                  fareOptions: ["STANDARD"],
-                },
-              ]
-            : []),
         ],
         sources: ["GDS"],
         searchCriteria: {
-          maxFlightOffers: 20,
-          flightFilters: {
-            cabinRestrictions: [
-              {
-                cabin: params.cabinClass.toUpperCase(),
-                coverage: "MOST_SEGMENTS",
-                originDestinationIds: ["1"],
-              },
-            ],
-          },
+          maxFlightOffers: 5, // Start with small number
         },
       };
 
-      // Add return date for round trips
-      if (params.tripType === "round-trip" && params.returnDate) {
-        requestBody.originDestinations.push({
-          id: "2",
-          originLocationCode: params.destination,
-          destinationLocationCode: params.origin,
-          departureDateTimeRange: {
-            date: params.returnDate,
-            time: "10:00:00",
-          },
-        });
-      }
-
-      console.log("Searching flights with params:", params);
+      console.log("📤 Sending request to Amadeus API...");
 
       const response = await axios.post(
         `${this.baseUrl}/shopping/flight-offers`,
@@ -150,199 +126,299 @@ export class FlightApiService {
             Authorization: `Bearer ${token}`,
             "Content-Type": "application/json",
           },
+          timeout: 30000,
         }
       );
 
-      console.log("API Response:", response.data);
+      console.log("✅ API Response status:", response.status);
 
-      // Transform Amadeus response to our format
-      return this.transformAmadeusResponse(response.data.data || []);
+      if (!response.data.data || response.data.data.length === 0) {
+        console.log("ℹ️ No flights found, returning empty array");
+        return [];
+      }
+
+      console.log(`✅ Found ${response.data.data.length} flights`);
+      return this.transformAmadeusResponse(response.data.data);
     } catch (error: any) {
-      console.error(
-        "Flight search error:",
-        error.response?.data || error.message
-      );
+      console.error("❌ Flight search failed:", {
+        status: error.response?.status,
+        data: error.response?.data,
+        message: error.message,
+      });
 
-      // Fallback to mock data if API fails
-      console.log("Falling back to mock data");
-      return this.generateMockFlights(params);
+      // If API fails, return sample data for demonstration
+      console.log("⚠️ Returning sample data for demonstration");
+      return this.getSampleFlights(params);
     }
   }
 
   private transformAmadeusResponse(data: any[]): FlightOffer[] {
-    if (!data || data.length === 0) return [];
+    return data
+      .map((offer: any, index: number) => {
+        const itinerary = offer.itineraries[0];
+        const segments = itinerary?.segments || [];
+        const price = parseFloat(offer.price.total) || 0;
 
-    return data.map((offer: any, index: number) => {
-      const segments = offer.itineraries[0]?.segments || [];
+        return {
+          id: offer.id || `flight-${index}-${Date.now()}`,
+          price: {
+            amount: price,
+            currency: offer.price.currency || "USD",
+          },
+          segments: segments.map((segment: any, segIndex: number) => ({
+            id: segment.id || `${offer.id}-${segIndex}`,
+            departure: {
+              airport: {
+                iataCode: segment.departure.iataCode,
+                name: this.getAirportName(segment.departure.iataCode),
+                city: this.getCityFromIata(segment.departure.iataCode),
+                country: this.getCountryFromIata(segment.departure.iataCode),
+              },
+              time: segment.departure.at,
+              terminal: segment.departure.terminal || "N/A",
+            },
+            arrival: {
+              airport: {
+                iataCode: segment.arrival.iataCode,
+                name: this.getAirportName(segment.arrival.iataCode),
+                city: this.getCityFromIata(segment.arrival.iataCode),
+                country: this.getCountryFromIata(segment.arrival.iataCode),
+              },
+              time: segment.arrival.at,
+              terminal: segment.arrival.terminal || "N/A",
+            },
+            duration: this.calculateDuration(
+              segment.departure.at,
+              segment.arrival.at
+            ),
+            airline: {
+              code: segment.carrierCode,
+              name: this.getAirlineName(segment.carrierCode),
+              logoUrl: `https://content.airhex.com/content/logos/airlines_${segment.carrierCode.toLowerCase()}_50_50_r.png`,
+            },
+            flightNumber: segment.number,
+            aircraft: segment.aircraft?.code || "737",
+          })),
+          duration: this.calculateTotalDuration(itinerary?.duration),
+          stops: Math.max(0, segments.length - 1),
+          isBestDeal: index < 2,
+          priceHistory: this.generatePriceHistory(price),
+        };
+      })
+      .sort((a, b) => a.price.amount - b.price.amount);
+  }
 
-      return {
-        id: offer.id || `FL${index + 1}`,
+  private getSampleFlights(params: SearchParams): FlightOffer[] {
+    console.log(
+      "🎭 Generating sample flights for:",
+      params.origin,
+      "→",
+      params.destination
+    );
+
+    const airlines = ["AA", "DL", "UA", "B6", "WN"];
+    const sampleFlights: FlightOffer[] = [];
+    const basePrice = 200 + Math.random() * 300;
+
+    for (let i = 0; i < 8; i++) {
+      const airlineCode = airlines[Math.floor(Math.random() * airlines.length)];
+      const price =
+        Math.round((basePrice + (Math.random() * 200 - 100)) * 100) / 100;
+      const stops = Math.floor(Math.random() * 2);
+
+      sampleFlights.push({
+        id: `sample-${i}-${Date.now()}`,
         price: {
-          amount: parseFloat(offer.price.total) || 0,
-          currency: offer.price.currency || "USD",
+          amount: price,
+          currency: "USD",
         },
-        segments: segments.map((segment: any, segIndex: number) => ({
-          id: segment.id || `${offer.id}-${segIndex}`,
-          departure: {
-            airport: {
-              iataCode: segment.departure.iataCode,
-              name: segment.departure.iataCode, // Would need additional API call for full name
-              city: segment.departure.iataCode.substring(0, 3),
-              country: "Unknown",
+        segments: [
+          {
+            id: `seg-${i}-1`,
+            departure: {
+              airport: {
+                iataCode: params.origin,
+                name: this.getAirportName(params.origin),
+                city: this.getCityFromIata(params.origin),
+                country: this.getCountryFromIata(params.origin),
+              },
+              time: new Date(
+                Date.now() + 86400000 * (i + 3) + 9 * 3600000
+              ).toISOString(),
+              terminal: Math.floor(Math.random() * 8) + 1 + "",
             },
-            time: segment.departure.at,
-            terminal: segment.departure.terminal,
-          },
-          arrival: {
-            airport: {
-              iataCode: segment.arrival.iataCode,
-              name: segment.arrival.iataCode,
-              city: segment.arrival.iataCode.substring(0, 3),
-              country: "Unknown",
+            arrival: {
+              airport: {
+                iataCode: params.destination,
+                name: this.getAirportName(params.destination),
+                city: this.getCityFromIata(params.destination),
+                country: this.getCountryFromIata(params.destination),
+              },
+              time: new Date(
+                Date.now() + 86400000 * (i + 3) + 12 * 3600000
+              ).toISOString(),
+              terminal: Math.floor(Math.random() * 8) + 1 + "",
             },
-            time: segment.arrival.at,
-            terminal: segment.arrival.terminal,
+            duration: 180 + Math.random() * 60,
+            airline: {
+              code: airlineCode,
+              name: this.getAirlineName(airlineCode),
+              logoUrl: `https://content.airhex.com/content/logos/airlines_${airlineCode.toLowerCase()}_50_50_r.png`,
+            },
+            flightNumber: `${airlineCode}${
+              Math.floor(Math.random() * 900) + 100
+            }`,
+            aircraft: ["737", "A320", "A321", "757"][
+              Math.floor(Math.random() * 4)
+            ],
           },
-          duration: this.calculateDuration(
-            segment.departure.at,
-            segment.arrival.at
-          ),
-          airline: {
-            code: segment.carrierCode,
-            name: this.getAirlineName(segment.carrierCode),
-            logoUrl: `https://logo.clearbit.com/${segment.carrierCode.toLowerCase()}.com`,
-          },
-          flightNumber: segment.number,
-          aircraft: segment.aircraft?.code,
-        })),
-        duration: this.calculateTotalDuration(offer.itineraries[0]?.duration),
-        stops: segments.length - 1,
-        isBestDeal: index < 3, // First 3 offers as best deals for demo
-        priceHistory: this.generatePriceHistory(
-          parseFloat(offer.price.total) || 300
-        ),
-      };
-    });
+        ],
+        duration: 180 + Math.random() * 60,
+        stops: stops,
+        isBestDeal: i < 3,
+        priceHistory: this.generatePriceHistory(price),
+      });
+    }
+
+    return sampleFlights.sort((a, b) => a.price.amount - b.price.amount);
   }
 
   private calculateDuration(
     departureTime: string,
     arrivalTime: string
   ): number {
-    const dep = new Date(departureTime);
-    const arr = new Date(arrivalTime);
-    return Math.round((arr.getTime() - dep.getTime()) / 60000);
+    try {
+      const dep = new Date(departureTime);
+      const arr = new Date(arrivalTime);
+      return Math.round((arr.getTime() - dep.getTime()) / 60000);
+    } catch {
+      return 180;
+    }
   }
 
   private calculateTotalDuration(duration: string): number {
-    // Convert PT2H30M format to minutes
-    if (!duration) return 0;
+    if (!duration) return 180;
 
-    const hoursMatch = duration.match(/(\d+)H/);
-    const minutesMatch = duration.match(/(\d+)M/);
+    try {
+      const hoursMatch = duration.match(/(\d+)H/);
+      const minutesMatch = duration.match(/(\d+)M/);
 
-    const hours = hoursMatch ? parseInt(hoursMatch[1]) : 0;
-    const minutes = minutesMatch ? parseInt(minutesMatch[1]) : 0;
+      const hours = hoursMatch ? parseInt(hoursMatch[1]) : 0;
+      const minutes = minutesMatch ? parseInt(minutesMatch[1]) : 0;
 
-    return hours * 60 + minutes;
+      return hours * 60 + minutes;
+    } catch {
+      return 180;
+    }
   }
 
   private getAirlineName(code: string): string {
-    const airline = mockAirlines.find((a) => a.code === code);
-    return airline?.name || code;
+    return AIRLINE_MAPPING[code] || `${code} Airlines`;
+  }
+
+  private getAirportName(iataCode: string): string {
+    const airports: Record<string, string> = {
+      JFK: "John F. Kennedy International Airport",
+      LAX: "Los Angeles International Airport",
+      LHR: "London Heathrow Airport",
+      CDG: "Paris Charles de Gaulle Airport",
+      ORD: "Chicago O'Hare International Airport",
+      DFW: "Dallas/Fort Worth International Airport",
+      ATL: "Hartsfield-Jackson Atlanta International Airport",
+      DEN: "Denver International Airport",
+      SFO: "San Francisco International Airport",
+      SEA: "Seattle-Tacoma International Airport",
+      MIA: "Miami International Airport",
+      LAS: "Las Vegas McCarran International Airport",
+      MCO: "Orlando International Airport",
+      PHX: "Phoenix Sky Harbor International Airport",
+      IAH: "George Bush Intercontinental Airport",
+      CLT: "Charlotte Douglas International Airport",
+      EWR: "Newark Liberty International Airport",
+      MSP: "Minneapolis-Saint Paul International Airport",
+      BOS: "Logan International Airport",
+      FLL: "Fort Lauderdale-Hollywood International Airport",
+    };
+    return airports[iataCode] || `${iataCode} Airport`;
+  }
+
+  private getCityFromIata(iataCode: string): string {
+    const cities: Record<string, string> = {
+      JFK: "New York",
+      LAX: "Los Angeles",
+      LHR: "London",
+      CDG: "Paris",
+      ORD: "Chicago",
+      DFW: "Dallas",
+      ATL: "Atlanta",
+      DEN: "Denver",
+      SFO: "San Francisco",
+      SEA: "Seattle",
+      MIA: "Miami",
+      LAS: "Las Vegas",
+      MCO: "Orlando",
+      PHX: "Phoenix",
+      IAH: "Houston",
+      CLT: "Charlotte",
+      EWR: "Newark",
+      MSP: "Minneapolis",
+      BOS: "Boston",
+      FLL: "Fort Lauderdale",
+    };
+    return cities[iataCode] || "Major City";
+  }
+
+  private getCountryFromIata(iataCode: string): string {
+    const usAirports = [
+      "JFK",
+      "LAX",
+      "ORD",
+      "DFW",
+      "ATL",
+      "DEN",
+      "SFO",
+      "SEA",
+      "MIA",
+      "LAS",
+      "MCO",
+      "PHX",
+      "IAH",
+      "CLT",
+      "EWR",
+      "MSP",
+      "BOS",
+      "FLL",
+    ];
+    if (usAirports.includes(iataCode)) return "USA";
+    if (iataCode === "LHR") return "UK";
+    if (iataCode === "CDG") return "France";
+    return "Country";
   }
 
   private generatePriceHistory(basePrice: number): PricePoint[] {
-    return Array.from({ length: 7 }, (_, i) => {
-      const date = new Date();
-      date.setDate(date.getDate() - (6 - i));
-      return {
+    const history: PricePoint[] = [];
+    const today = new Date();
+
+    for (let i = 6; i >= 0; i--) {
+      const date = new Date(today);
+      date.setDate(today.getDate() - i);
+
+      const variation = (Math.random() - 0.5) * 0.1;
+      const price = basePrice * (1 + variation);
+
+      history.push({
         date: date.toISOString().split("T")[0],
-        price: Math.round(basePrice + (Math.random() * 100 - 50)),
-      };
-    });
-  }
-
-  private generateMockFlights(params: SearchParams): FlightOffer[] {
-    const flights: FlightOffer[] = [];
-    const basePrice = 300 + Math.random() * 700;
-
-    for (let i = 1; i <= 10; i++) {
-      flights.push(this.generateMockFlight(`FL${i}`, basePrice, params));
-    }
-
-    return flights.sort((a, b) => a.price.amount - b.price.amount);
-  }
-
-  private generateMockFlight(
-    id: string,
-    basePrice: number,
-    params: SearchParams
-  ): FlightOffer {
-    const airline =
-      mockAirlines[Math.floor(Math.random() * mockAirlines.length)];
-    const stops = Math.floor(Math.random() * 3);
-    const segments = [];
-    let totalDuration = 0;
-
-    for (let i = 0; i <= stops; i++) {
-      const segmentDuration = 60 + Math.floor(Math.random() * 240);
-      totalDuration += segmentDuration;
-      segments.push({
-        id: `${id}-${i}`,
-        departure: {
-          airport: {
-            iataCode:
-              i === 0
-                ? params.origin
-                : ["JFK", "LAX", "ORD", "DFW"][Math.floor(Math.random() * 4)],
-            name: i === 0 ? params.origin : "Connecting Airport",
-            city: i === 0 ? "Origin" : "Connecting City",
-            country: "USA",
-          },
-          time: new Date(Date.now() + i * 3600000).toISOString(),
-        },
-        arrival: {
-          airport: {
-            iataCode:
-              i === stops
-                ? params.destination
-                : ["JFK", "LAX", "ORD", "DFW"][Math.floor(Math.random() * 4)],
-            name: i === stops ? params.destination : "Connecting Airport",
-            city: i === stops ? "Destination" : "Connecting City",
-            country: "USA",
-          },
-          time: new Date(
-            Date.now() + i * 3600000 + segmentDuration * 60000
-          ).toISOString(),
-        },
-        duration: segmentDuration,
-        airline,
-        flightNumber: `${airline.code}${
-          Math.floor(Math.random() * 9000) + 1000
-        }`,
+        price: Math.round(price * 100) / 100,
       });
     }
 
-    const priceVariation = Math.random() * 200 - 100;
-    const finalPrice = Math.max(100, basePrice + priceVariation);
-
-    return {
-      id,
-      price: {
-        amount: finalPrice,
-        currency: "USD",
-      },
-      segments,
-      duration: totalDuration,
-      stops,
-      isBestDeal: Math.random() > 0.7,
-      priceHistory: this.generatePriceHistory(finalPrice),
-    };
+    return history;
   }
 
   async getAirportSuggestions(query: string): Promise<Airport[]> {
-    if (query.length < 2) return [];
+    if (!query || query.trim().length < 2) {
+      return [];
+    }
 
     try {
       const token = await this.getAccessToken();
@@ -354,101 +430,116 @@ export class FlightApiService {
             Authorization: `Bearer ${token}`,
           },
           params: {
-            subType: "AIRPORT,CITY",
-            keyword: query,
-            "page[limit]": 10,
+            subType: "AIRPORT",
+            keyword: query.trim(),
+            "page[limit]": 6,
           },
         }
       );
 
-      return (response.data.data || []).map((location: any) => ({
-        iataCode: location.iataCode,
-        name: location.name,
-        city: location.address.cityName || "Unknown",
-        country: location.address.countryName || "Unknown",
-      }));
+      if (!response.data.data) {
+        return this.getSampleAirportSuggestions(query);
+      }
+
+      return response.data.data
+        .filter((location: any) => location.iataCode && location.name)
+        .map((location: any) => ({
+          iataCode: location.iataCode,
+          name: location.name,
+          city: location.address?.cityName || "Unknown",
+          country: location.address?.countryName || "Unknown",
+        }));
     } catch (error) {
-      console.error("Airport suggestions error:", error);
+      console.error("Airport suggestions error, using sample data:", error);
+      return this.getSampleAirportSuggestions(query);
+    }
+  }
 
-      // Fallback to mock airports
-      const mockAirports = [
-        {
-          iataCode: "JFK",
-          name: "John F. Kennedy International",
-          city: "New York",
-          country: "USA",
-        },
-        {
-          iataCode: "LAX",
-          name: "Los Angeles International",
-          city: "Los Angeles",
-          country: "USA",
-        },
-        {
-          iataCode: "LHR",
-          name: "Heathrow Airport",
-          city: "London",
-          country: "UK",
-        },
-        {
-          iataCode: "CDG",
-          name: "Charles de Gaulle Airport",
-          city: "Paris",
-          country: "France",
-        },
-        {
-          iataCode: "DXB",
-          name: "Dubai International Airport",
-          city: "Dubai",
-          country: "UAE",
-        },
-        {
-          iataCode: "ORD",
-          name: "Chicago O'Hare International",
-          city: "Chicago",
-          country: "USA",
-        },
-        {
-          iataCode: "DFW",
-          name: "Dallas/Fort Worth International",
-          city: "Dallas",
-          country: "USA",
-        },
-        {
-          iataCode: "HND",
-          name: "Tokyo Haneda Airport",
-          city: "Tokyo",
-          country: "Japan",
-        },
-      ];
+  private getSampleAirportSuggestions(query: string): Airport[] {
+    const sampleAirports: Airport[] = [
+      {
+        iataCode: "JFK",
+        name: "John F. Kennedy International",
+        city: "New York",
+        country: "USA",
+      },
+      {
+        iataCode: "LAX",
+        name: "Los Angeles International",
+        city: "Los Angeles",
+        country: "USA",
+      },
+      {
+        iataCode: "LHR",
+        name: "London Heathrow",
+        city: "London",
+        country: "UK",
+      },
+      {
+        iataCode: "CDG",
+        name: "Paris Charles de Gaulle",
+        city: "Paris",
+        country: "France",
+      },
+      {
+        iataCode: "ORD",
+        name: "Chicago O'Hare",
+        city: "Chicago",
+        country: "USA",
+      },
+      {
+        iataCode: "DFW",
+        name: "Dallas/Fort Worth",
+        city: "Dallas",
+        country: "USA",
+      },
+      {
+        iataCode: "SFO",
+        name: "San Francisco International",
+        city: "San Francisco",
+        country: "USA",
+      },
+      {
+        iataCode: "MIA",
+        name: "Miami International",
+        city: "Miami",
+        country: "USA",
+      },
+      {
+        iataCode: "ATL",
+        name: "Hartsfield-Jackson Atlanta",
+        city: "Atlanta",
+        country: "USA",
+      },
+      {
+        iataCode: "DEN",
+        name: "Denver International",
+        city: "Denver",
+        country: "USA",
+      },
+    ];
 
-      return mockAirports.filter(
+    return sampleAirports
+      .filter(
         (airport) =>
           airport.iataCode.toLowerCase().includes(query.toLowerCase()) ||
           airport.city.toLowerCase().includes(query.toLowerCase()) ||
           airport.name.toLowerCase().includes(query.toLowerCase())
-      );
-    }
+      )
+      .slice(0, 6);
   }
 
-  async subscribeToPriceUpdates(
-    flightId: string,
-    callback: (price: number) => void
-  ) {
-    // Simulate real-time price updates
-    const interval = setInterval(() => {
-      const change = Math.random() > 0.5 ? 10 : -10;
-      callback(change);
-    }, 10000); // Update every 10 seconds
-
-    return () => clearInterval(interval);
+  // Quick test method
+  async testConnection(): Promise<boolean> {
+    try {
+      await this.getAccessToken();
+      console.log("✅ Connection test successful");
+      return true;
+    } catch (error) {
+      console.error("❌ Connection test failed:", error);
+      return false;
+    }
   }
 }
 
 export const flightApi = FlightApiService.getInstance();
-
-// Add missing interface
-interface PricePoint {
-  date: string;
-  price: number;
-}

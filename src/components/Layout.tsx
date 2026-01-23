@@ -5,6 +5,7 @@ import { PriceGraph } from "./PriceGraph";
 import { FlightFilters } from "./FlightFilters";
 import { useFlightStore } from "../store/flightStore";
 import { Plane, Shield, Clock, TrendingUp } from "lucide-react";
+import { FlightSearchLg } from "./FlightSearchLg";
 
 export const Layout: React.FC = () => {
   const { isLoading, error } = useFlightStore();
@@ -13,7 +14,7 @@ export const Layout: React.FC = () => {
     <div className="min-h-screen bg-surface">
       {/* Header */}
       <header className="bg-white border-b border-border shadow-sm">
-        <div className="container mx-auto px-4 py-4">
+        <div className="container xl:mx-auto px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-2">
               <Plane className="h-8 w-8 text-primary" />
@@ -21,6 +22,7 @@ export const Layout: React.FC = () => {
                 SkyFinder
               </h1>
             </div>
+
             <div className="flex items-center space-x-6">
               <div className="flex items-center space-x-2 text-sm text-text-secondary">
                 <Shield className="h-4 w-4" />
@@ -39,11 +41,15 @@ export const Layout: React.FC = () => {
         </div>
       </header>
 
+      <div className="lg:block xl:hidden">
+        <FlightSearchLg />
+      </div>
+
       {/* Main Content */}
-      <main className="container mx-auto px-4 py-8">
+      <main className="xl:container xl:mx-auto px-4 py-8">
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
           {/* Left Sidebar - Search & Filters */}
-          <div className="lg:col-span-1 space-y-6">
+          <div className="lg:col-span-1 xl:block lg:hidden space-y-6">
             <div className="bg-white rounded-lg border border-border shadow-sm">
               <FlightSearch />
             </div>
@@ -53,7 +59,7 @@ export const Layout: React.FC = () => {
           </div>
 
           {/* Main Content - Results & Graph */}
-          <div className="lg:col-span-3 space-y-6">
+          <div className="lg:col-span-3 space-y-6 xl:w-auto lg:w-[97vw]">
             <div className="bg-white rounded-lg border border-border shadow-sm">
               <PriceGraph />
             </div>

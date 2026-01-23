@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useState } from "react";
 import { Layout } from "./components/Layout";
 import { flightApi } from "./services/flightApi";
 import { useFlightStore } from "./store/flightStore";
@@ -6,34 +6,67 @@ import "./index.css";
 
 function App() {
   const { setLoading, setError, setFlights } = useFlightStore();
+  const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
-    // Load initial flights on app start
-    const loadInitialFlights = async () => {
+    const initializeApp = async () => {
+      console.log("🚀 Initializing application...");
       setLoading(true);
+
       try {
-        await flightApi.authenticate();
-        // Load some initial flights
-        const flights = await flightApi.searchFlights({
+        // First, test the connection
+        console.log("🔗 Testing API connection...");
+        const connected = await flightApi.testConnection();
+
+        if (!connected) {
+          throw new Error("Could not connect to flight API");
+        }
+
+        console.log("✅ API connection successful");
+
+        // Load sample flights for initial display
+        console.log("🔍 Loading sample flights...");
+        const sampleFlights = await flightApi.searchFlights({
           origin: "JFK",
           destination: "LAX",
-          departureDate: new Date(Date.now() + 86400000)
+          departureDate: new Date(Date.now() + 86400000 * 7)
             .toISOString()
             .split("T")[0],
           passengers: { adults: 1, children: 0, infants: 0 },
           cabinClass: "economy",
           tripType: "one-way",
         });
-        setFlights(flights);
-      } catch (err) {
-        setError("Failed to initialize flight search service");
+
+        console.log(`✅ Loaded ${sampleFlights.length} sample flights`);
+        setFlights(sampleFlights);
+        setError(null);
+      } catch (err: any) {
+        console.error("❌ Initialization error:", err);
+
+        // Set a user-friendly error
+        if (err.message.includes("Could not connect")) {
+          setError(
+            "Unable to connect to flight search service. Please check your internet connection."
+          );
+        } else {
+          setError(
+            "Flight search service is temporarily unavailable. Please try again later."
+          );
+        }
+
+        // Still set empty flights so UI shows properly
+        setFlights([]);
       } finally {
         setLoading(false);
+        setInitialized(true);
+        console.log("🎉 Application initialization complete");
       }
     };
 
-    loadInitialFlights();
-  }, [setLoading, setError, setFlights]);
+    if (!initialized) {
+      initializeApp();
+    }
+  }, [setLoading, setError, setFlights, initialized]);
 
   return <Layout />;
 }
