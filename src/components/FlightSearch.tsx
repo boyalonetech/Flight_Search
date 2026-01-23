@@ -9,6 +9,9 @@ import {
   Plane,
   Loader,
   X,
+  Globe,
+  MapPin,
+  Clock,
 } from "lucide-react";
 import { Airport } from "@/types";
 
@@ -30,6 +33,7 @@ export const FlightSearch: React.FC = () => {
   const [isSearching, setIsSearching] = useState(false);
   const [fetchingOrigin, setFetchingOrigin] = useState(false);
   const [fetchingDestination, setFetchingDestination] = useState(false);
+  const [showMobileFilters, setShowMobileFilters] = useState(false);
 
   const originRef = useRef<HTMLDivElement>(null);
   const destinationRef = useRef<HTMLDivElement>(null);
@@ -76,9 +80,21 @@ export const FlightSearch: React.FC = () => {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
+  // Handle responsive layout
+  useEffect(() => {
+    const handleResize = () => {
+      if (window.innerWidth >= 768) {
+        setShowMobileFilters(false);
+      }
+    };
+
+    window.addEventListener("resize", handleResize);
+    return () => window.removeEventListener("resize", handleResize);
+  }, []);
+
   const handleSearch = async () => {
     if (!searchParams.origin || !searchParams.destination) {
-      setError("Please enter origin and destination airports");
+      setError("Please enter origin and destination");
       return;
     }
 
@@ -107,9 +123,7 @@ export const FlightSearch: React.FC = () => {
       setFlights(flights);
 
       if (flights.length === 0) {
-        setError(
-          "No flights found for your search criteria. Try different dates or airports."
-        );
+        setError("No flights found. Try different dates or airports.");
       }
     } catch (err: any) {
       console.error("❌ Search error:", err);
@@ -118,10 +132,13 @@ export const FlightSearch: React.FC = () => {
     } finally {
       setLoading(false);
       setIsSearching(false);
+      setShowMobileFilters(false);
     }
+
+    window.location.href = "#results";
   };
 
-  // Debounced airport suggestions
+  // Enhanced airport search with city and country support
   const debounce = (func: Function, delay: number) => {
     let timeoutId: NodeJS.Timeout;
     return (...args: any[]) => {
@@ -177,7 +194,7 @@ export const FlightSearch: React.FC = () => {
   );
 
   const handleOriginChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const value = e.target.value.toUpperCase();
+    const value = e.target.value;
     setSearchParams({ origin: value });
     debouncedOriginFetch(value);
   };
@@ -185,7 +202,7 @@ export const FlightSearch: React.FC = () => {
   const handleDestinationChange = async (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
-    const value = e.target.value.toUpperCase();
+    const value = e.target.value;
     setSearchParams({ destination: value });
     debouncedDestinationFetch(value);
   };
@@ -208,12 +225,16 @@ export const FlightSearch: React.FC = () => {
     }
   };
 
+  // Worldwide popular routes
   const getPopularRoutes = () => [
-    { origin: "JFK", destination: "LAX", label: "NYC → LA" },
+    { origin: "JFK", destination: "LAX", label: "New York → Los Angeles" },
     { origin: "LHR", destination: "CDG", label: "London → Paris" },
-    { origin: "LAX", destination: "SFO", label: "LA → SF" },
-    { origin: "ORD", destination: "DFW", label: "Chicago → Dallas" },
-    { origin: "ATL", destination: "MIA", label: "Atlanta → Miami" },
+    { origin: "DXB", destination: "SIN", label: "Dubai → Singapore" },
+    { origin: "SYD", destination: "AKL", label: "Sydney → Auckland" },
+    { origin: "NRT", destination: "ICN", label: "Tokyo → Seoul" },
+    { origin: "FRA", destination: "MAD", label: "Frankfurt → Madrid" },
+    { origin: "SFO", destination: "YVR", label: "San Francisco → Vancouver" },
+    { origin: "GRU", destination: "EZE", label: "São Paulo → Buenos Aires" },
   ];
 
   const handleQuickSearch = (origin: string, destination: string) => {
@@ -241,44 +262,63 @@ export const FlightSearch: React.FC = () => {
   }, [searchParams.tripType, searchParams.departureDate]);
 
   return (
-    <div className="p-6">
-      <h2 className="text-lg font-semibold text-text-primary mb-4">
-        Search Flights
-      </h2>
+    <div className="p-4 md:p-6">
+      {/* Mobile Header */}
+      <div className="md:hidden flex items-center justify-between mb-4">
+        <h2 className="text-lg font-semibold text-text-primary">
+          Search Flights
+        </h2>
+        <button
+          onClick={() => setShowMobileFilters(!showMobileFilters)}
+          className="p-2 bg-surface rounded-lg"
+        >
+          <span className="text-sm font-medium">Filters</span>
+        </button>
+      </div>
 
       <div className="space-y-4">
-        {/* Trip Type */}
-        <div className="flex space-x-2">
+        {/* Trip Type - Responsive */}
+        <div className="flex flex-wrap gap-2">
           {(["one-way", "round-trip"] as const).map((type) => (
             <button
               key={type}
               onClick={() => setSearchParams({ tripType: type })}
-              className={`flex-1 py-2 px-4 rounded-lg text-sm font-medium transition-colors ${
+              className={`flex-1 min-w-[120px] py-2 px-3 rounded-lg text-sm font-medium transition-colors ${
                 searchParams.tripType === type
                   ? "bg-primary text-white"
                   : "bg-surface text-text-secondary hover:bg-border"
               }`}
             >
-              {type.replace("-", " ").toUpperCase()}
+              <span className="hidden sm:inline">
+                {type.replace("-", " ").toUpperCase()}
+              </span>
+              <span className="sm:hidden">
+                {type === "one-way" ? "One Way" : "Round"}
+              </span>
             </button>
           ))}
         </div>
 
-        {/* Origin & Destination */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Origin & Destination - Stack on mobile */}
+        <div className="grid grid-cols-1 md:grid-cols-1 gap-4">
+          {/* Origin */}
           <div className="relative" ref={originRef}>
             <label className="block text-sm font-medium text-text-secondary mb-1">
-              From
+              <span className="flex items-center gap-1">
+                <Plane className="h-4 w-4" />
+                From
+              </span>
             </label>
             <div className="relative">
-              <Plane className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-text-secondary" />
+              <div className="absolute left-3 top-1/2 transform -translate-y-1/2">
+                <MapPin className="h-5 w-5 text-text-secondary" />
+              </div>
               <input
                 type="text"
                 value={searchParams.origin}
                 onChange={handleOriginChange}
-                placeholder="JFK, LAX, LHR..."
-                className="w-full pl-10 pr-10 py-3 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                maxLength={3}
+                placeholder="Airport, city or country..."
+                className="w-full pl-10 pr-10 py-3 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm md:text-base"
               />
               {searchParams.origin && (
                 <button
@@ -295,26 +335,35 @@ export const FlightSearch: React.FC = () => {
               )}
             </div>
             {originSuggestions.length > 0 && (
-              <div className="absolute z-20 w-full mt-1 bg-white border border-border rounded-lg shadow-lg max-h-60 overflow-y-auto">
+              <div className="absolute z-50 w-full mt-1 bg-white border border-border rounded-lg shadow-lg max-h-64 overflow-y-auto">
                 {originSuggestions.map((airport) => (
                   <button
                     key={`${airport.iataCode}-${airport.name}`}
                     onClick={() => selectAirport(airport, "origin")}
                     className="w-full text-left px-4 py-3 hover:bg-surface transition-colors border-b border-border last:border-b-0"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="font-semibold text-text-primary">
-                        {airport.iataCode}
+                    <div className="flex items-start gap-3">
+                      <div className="flex-shrink-0">
+                        <div className="h-8 w-8 bg-primary/10 rounded-full flex items-center justify-center">
+                          <Plane className="h-4 w-4 text-primary" />
+                        </div>
                       </div>
-                      <div className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
-                        Airport
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <div className="font-semibold text-text-primary truncate">
+                            {airport.iataCode}
+                          </div>
+                          <div className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">
+                            Airport
+                          </div>
+                        </div>
+                        <div className="text-sm text-text-primary truncate">
+                          {airport.name}
+                        </div>
+                        <div className="text-xs text-text-secondary truncate">
+                          {airport.city}, {airport.country}
+                        </div>
                       </div>
-                    </div>
-                    <div className="text-sm text-text-primary truncate">
-                      {airport.name}
-                    </div>
-                    <div className="text-xs text-text-secondary">
-                      {airport.city}, {airport.country}
                     </div>
                   </button>
                 ))}
@@ -322,19 +371,24 @@ export const FlightSearch: React.FC = () => {
             )}
           </div>
 
+          {/* Destination */}
           <div className="relative" ref={destinationRef}>
             <label className="block text-sm font-medium text-text-secondary mb-1">
-              To
+              <span className="flex items-center gap-1">
+                <Plane className="h-4 w-4 rotate-45" />
+                To
+              </span>
             </label>
             <div className="relative">
-              <Plane className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-text-secondary rotate-45" />
+              <div className="absolute left-3 top-1/2 transform -translate-y-1/2">
+                <MapPin className="h-5 w-5 text-text-secondary" />
+              </div>
               <input
                 type="text"
                 value={searchParams.destination}
                 onChange={handleDestinationChange}
-                placeholder="LAX, JFK, CDG..."
-                className="w-full pl-10 pr-10 py-3 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
-                maxLength={3}
+                placeholder="Airport, city or country..."
+                className="w-full pl-10 pr-10 py-3 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent text-sm md:text-base"
               />
               {searchParams.destination && (
                 <button
@@ -351,26 +405,35 @@ export const FlightSearch: React.FC = () => {
               )}
             </div>
             {destinationSuggestions.length > 0 && (
-              <div className="absolute z-20 w-full mt-1 bg-white border border-border rounded-lg shadow-lg max-h-60 overflow-y-auto">
+              <div className="absolute z-50 w-full mt-1 bg-white border border-border rounded-lg shadow-lg max-h-64 overflow-y-auto">
                 {destinationSuggestions.map((airport) => (
                   <button
                     key={`${airport.iataCode}-${airport.name}`}
                     onClick={() => selectAirport(airport, "destination")}
                     className="w-full text-left px-4 py-3 hover:bg-surface transition-colors border-b border-border last:border-b-0"
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="font-semibold text-text-primary">
-                        {airport.iataCode}
+                    <div className="flex items-start gap-3">
+                      <div className="flex-shrink-0">
+                        <div className="h-8 w-8 bg-primary/10 rounded-full flex items-center justify-center">
+                          <Plane className="h-4 w-4 text-primary" />
+                        </div>
                       </div>
-                      <div className="text-xs bg-primary/10 text-primary px-2 py-1 rounded">
-                        Airport
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between">
+                          <div className="font-semibold text-text-primary truncate">
+                            {airport.iataCode}
+                          </div>
+                          <div className="text-xs bg-primary/10 text-primary px-2 py-0.5 rounded">
+                            Airport
+                          </div>
+                        </div>
+                        <div className="text-sm text-text-primary truncate">
+                          {airport.name}
+                        </div>
+                        <div className="text-xs text-text-secondary truncate">
+                          {airport.city}, {airport.country}
+                        </div>
                       </div>
-                    </div>
-                    <div className="text-sm text-text-primary truncate">
-                      {airport.name}
-                    </div>
-                    <div className="text-xs text-text-secondary">
-                      {airport.city}, {airport.country}
                     </div>
                   </button>
                 ))}
@@ -379,11 +442,12 @@ export const FlightSearch: React.FC = () => {
           </div>
         </div>
 
-        {/* Quick Search Suggestions */}
-        {!searchParams.origin && !searchParams.destination && (
-          <div className="mt-2">
-            <p className="text-sm text-text-secondary mb-2">
-              Try popular routes:
+        {/* Quick Search Suggestions - Responsive */}
+        {(!searchParams.origin || !searchParams.destination) && (
+          <div className="mt-3">
+            <p className="text-sm text-text-secondary mb-2 flex items-center gap-1">
+              <Globe className="h-4 w-4" />
+              Popular worldwide routes:
             </p>
             <div className="flex flex-wrap gap-2">
               {getPopularRoutes().map((route) => (
@@ -392,23 +456,215 @@ export const FlightSearch: React.FC = () => {
                   onClick={() =>
                     handleQuickSearch(route.origin, route.destination)
                   }
-                  className="px-3 py-1.5 text-xs bg-surface hover:bg-border text-text-primary rounded-lg transition-colors border border-border"
+                  className="px-3 py-1.5 text-xs bg-surface hover:bg-border text-text-primary rounded-lg transition-colors border border-border flex items-center gap-1"
                 >
-                  {route.label}
+                  <span className="font-medium">{route.origin}</span>
+                  <span className="text-text-secondary">→</span>
+                  <span className="font-medium">{route.destination}</span>
                 </button>
               ))}
             </div>
           </div>
         )}
 
-        {/* Dates */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        {/* Mobile Filters Toggle */}
+        {showMobileFilters && (
+          <div className="md:hidden space-y-4 p-4  bg-surface rounded-lg border border-border">
+            <h3 className="font-medium text-text-primary">Travel Details</h3>
+
+            {/* Dates */}
+            <div className="grid grid-cols-1 gap-4">
+              <div>
+                <label className="block text-sm font-medium text-text-secondary mb-1">
+                  <span className="flex items-center gap-1">
+                    <Calendar className="h-4 w-4" />
+                    Departure
+                  </span>
+                </label>
+                <input
+                  type="date"
+                  value={searchParams.departureDate}
+                  onChange={(e) =>
+                    setSearchParams({ departureDate: e.target.value })
+                  }
+                  min={new Date().toISOString().split("T")[0]}
+                  className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                />
+              </div>
+
+              {searchParams.tripType === "round-trip" && (
+                <div>
+                  <label className="block text-sm font-medium text-text-secondary mb-1">
+                    Return
+                  </label>
+                  <input
+                    type="date"
+                    value={searchParams.returnDate || ""}
+                    onChange={(e) =>
+                      setSearchParams({ returnDate: e.target.value })
+                    }
+                    min={searchParams.departureDate}
+                    className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                  />
+                </div>
+              )}
+            </div>
+
+            {/* Passengers */}
+            <div className="relative" ref={passengerRef}>
+              <label className="block text-sm font-medium text-text-secondary mb-1">
+                <span className="flex items-center gap-1">
+                  <Users className="h-4 w-4" />
+                  Passengers
+                </span>
+              </label>
+              <button
+                onClick={() => setShowPassengers(!showPassengers)}
+                className="w-full flex items-center justify-between px-3 py-2 border border-border rounded-lg hover:bg-surface transition-colors"
+              >
+                <span className="text-sm">
+                  {searchParams.passengers.adults} Adult
+                  {searchParams.passengers.children > 0 &&
+                    `, ${searchParams.passengers.children} Child`}
+                  {searchParams.passengers.infants > 0 &&
+                    `, ${searchParams.passengers.infants} Infant`}
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 text-text-secondary transition-transform ${
+                    showPassengers ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {showPassengers && (
+                <div className="absolute z-50 w-full mt-1 bg-white border border-border rounded-lg shadow-lg p-3">
+                  <div className="space-y-3">
+                    {["adults", "children", "infants"].map((type) => (
+                      <div
+                        key={type}
+                        className="flex items-center justify-between"
+                      >
+                        <div>
+                          <span className="text-sm font-medium text-text-primary capitalize">
+                            {type}
+                          </span>
+                          <p className="text-xs text-text-secondary">
+                            {type === "adults"
+                              ? "12+ years"
+                              : type === "children"
+                              ? "2-11 years"
+                              : "Under 2 years"}
+                          </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => {
+                              const key =
+                                type as keyof typeof searchParams.passengers;
+                              const newValue = Math.max(
+                                type === "adults" ? 1 : 0,
+                                searchParams.passengers[key] - 1
+                              );
+                              setSearchParams({
+                                passengers: {
+                                  ...searchParams.passengers,
+                                  [key]: newValue,
+                                },
+                              });
+                            }}
+                            className="h-7 w-7 flex items-center justify-center border border-border rounded-lg hover:bg-surface disabled:opacity-50"
+                            disabled={
+                              searchParams.passengers[
+                                type as keyof typeof searchParams.passengers
+                              ] <= (type === "adults" ? 1 : 0)
+                            }
+                          >
+                            -
+                          </button>
+                          <span className="w-6 text-center font-medium text-sm">
+                            {
+                              searchParams.passengers[
+                                type as keyof typeof searchParams.passengers
+                              ]
+                            }
+                          </span>
+                          <button
+                            onClick={() => {
+                              const key =
+                                type as keyof typeof searchParams.passengers;
+                              setSearchParams({
+                                passengers: {
+                                  ...searchParams.passengers,
+                                  [key]: searchParams.passengers[key] + 1,
+                                },
+                              });
+                            }}
+                            className="h-7 w-7 flex items-center justify-center border border-border rounded-lg hover:bg-surface"
+                          >
+                            +
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* Cabin Class */}
+            <div className="relative" ref={cabinClassRef}>
+              <label className="block text-sm font-medium text-text-secondary mb-1">
+                Cabin Class
+              </label>
+              <button
+                onClick={() => setShowCabinClass(!showCabinClass)}
+                className="w-full flex items-center justify-between px-3 py-2 border border-border rounded-lg hover:bg-surface transition-colors"
+              >
+                <span className="capitalize text-sm">
+                  {searchParams.cabinClass.replace("_", " ")}
+                </span>
+                <ChevronDown
+                  className={`h-4 w-4 text-text-secondary transition-transform ${
+                    showCabinClass ? "rotate-180" : ""
+                  }`}
+                />
+              </button>
+
+              {showCabinClass && (
+                <div className="absolute z-50 w-full mt-1 bg-white border border-border rounded-lg shadow-lg">
+                  {cabinClasses.map((cabin) => (
+                    <button
+                      key={cabin.value}
+                      onClick={() => {
+                        setSearchParams({ cabinClass: cabin.value as any });
+                        setShowCabinClass(false);
+                      }}
+                      className={`w-full text-left px-3 py-2 hover:bg-surface transition-colors border-b border-border last:border-b-0 text-sm ${
+                        searchParams.cabinClass === cabin.value
+                          ? "bg-primary/10 text-primary"
+                          : "text-text-primary"
+                      }`}
+                    >
+                      {cabin.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Desktop Dates, Passengers & Cabin Class */}
+        <div className="hidden md:grid md:grid-cols-2 gap-4">
+          {/* Departure Date */}
           <div>
             <label className="block text-sm font-medium text-text-secondary mb-1">
-              Departure Date
+              <span className="flex items-center gap-1">
+                <Calendar className="h-4 w-4" />
+                Departure
+              </span>
             </label>
             <div className="relative">
-              <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-text-secondary" />
               <input
                 type="date"
                 value={searchParams.departureDate}
@@ -416,18 +672,18 @@ export const FlightSearch: React.FC = () => {
                   setSearchParams({ departureDate: e.target.value })
                 }
                 min={new Date().toISOString().split("T")[0]}
-                className="w-full pl-10 pr-4 py-3 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                className="w-full px-3 py-2.5 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
               />
             </div>
           </div>
 
+          {/* Return Date - Only for round-trip */}
           {searchParams.tripType === "round-trip" && (
             <div>
               <label className="block text-sm font-medium text-text-secondary mb-1">
-                Return Date
+                Return
               </label>
               <div className="relative">
-                <Calendar className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-text-secondary" />
                 <input
                   type="date"
                   value={searchParams.returnDate || ""}
@@ -435,204 +691,134 @@ export const FlightSearch: React.FC = () => {
                     setSearchParams({ returnDate: e.target.value })
                   }
                   min={searchParams.departureDate}
-                  className="w-full pl-10 pr-4 py-3 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
+                  className="w-full px-3 py-2.5 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary focus:border-transparent"
                 />
               </div>
             </div>
           )}
-        </div>
 
-        {/* Passengers & Cabin Class */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Passengers - Desktop */}
           <div className="relative" ref={passengerRef}>
             <label className="block text-sm font-medium text-text-secondary mb-1">
-              Passengers
+              <span className="flex items-center gap-1">
+                <Users className="h-4 w-4" />
+                Passengers
+              </span>
             </label>
             <button
               onClick={() => setShowPassengers(!showPassengers)}
-              className="w-full flex items-center justify-between px-4 py-3 border border-border rounded-lg hover:bg-surface transition-colors"
+              className="w-full flex items-center justify-between px-3 py-2.5 border border-border rounded-lg hover:bg-surface transition-colors"
             >
-              <div className="flex items-center space-x-2">
-                <Users className="h-5 w-5 text-text-secondary" />
-                <span>
-                  {searchParams.passengers.adults} Adult
-                  {searchParams.passengers.children > 0 &&
-                    `, ${searchParams.passengers.children} Child`}
-                  {searchParams.passengers.infants > 0 &&
-                    `, ${searchParams.passengers.infants} Infant`}
-                </span>
-              </div>
+              <span className="text-sm truncate">
+                {searchParams.passengers.adults} Adult
+                {searchParams.passengers.children > 0 &&
+                  `, ${searchParams.passengers.children} Child`}
+                {searchParams.passengers.infants > 0 &&
+                  `, ${searchParams.passengers.infants} Infant`}
+              </span>
               <ChevronDown
-                className={`h-5 w-5 text-text-secondary transition-transform ${
+                className={`h-4 w-4 text-text-secondary transition-transform ${
                   showPassengers ? "rotate-180" : ""
                 }`}
               />
             </button>
 
             {showPassengers && (
-              <div className="absolute z-20 w-full mt-1 bg-white border border-border rounded-lg shadow-lg p-4">
+              <div className="absolute z-50 w-max mt-1 bg-white border border-border rounded-lg shadow-lg p-4">
                 <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-sm font-medium text-text-primary">
-                        Adults
-                      </span>
-                      <p className="text-xs text-text-secondary">12+ years</p>
+                  {["adults", "children", "infants"].map((type) => (
+                    <div
+                      key={type}
+                      className="flex items-center justify-between"
+                    >
+                      <div>
+                        <span className="text-sm font-medium text-text-primary capitalize">
+                          {type}
+                        </span>
+                        <p className="text-xs text-text-secondary">
+                          {type === "adults"
+                            ? "12+ years"
+                            : type === "children"
+                            ? "2-11 years"
+                            : "Under 2 years"}
+                        </p>
+                      </div>
+                      <div className="flex items-center gap-3">
+                        <button
+                          onClick={() => {
+                            const key =
+                              type as keyof typeof searchParams.passengers;
+                            const newValue = Math.max(
+                              type === "adults" ? 1 : 0,
+                              searchParams.passengers[key] - 1
+                            );
+                            setSearchParams({
+                              passengers: {
+                                ...searchParams.passengers,
+                                [key]: newValue,
+                              },
+                            });
+                          }}
+                          className="h-8 w-8 flex items-center justify-center border border-border rounded-lg hover:bg-surface disabled:opacity-50"
+                          disabled={
+                            searchParams.passengers[
+                              type as keyof typeof searchParams.passengers
+                            ] <= (type === "adults" ? 1 : 0)
+                          }
+                        >
+                          -
+                        </button>
+                        <span className="w-8 text-center font-medium">
+                          {
+                            searchParams.passengers[
+                              type as keyof typeof searchParams.passengers
+                            ]
+                          }
+                        </span>
+                        <button
+                          onClick={() => {
+                            const key =
+                              type as keyof typeof searchParams.passengers;
+                            setSearchParams({
+                              passengers: {
+                                ...searchParams.passengers,
+                                [key]: searchParams.passengers[key] + 1,
+                              },
+                            });
+                          }}
+                          className="h-8 w-8 flex items-center justify-center border border-border rounded-lg hover:bg-surface"
+                        >
+                          +
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex items-center space-x-3">
-                      <button
-                        onClick={() => {
-                          const newAdults = Math.max(
-                            1,
-                            searchParams.passengers.adults - 1
-                          );
-                          setSearchParams({
-                            passengers: {
-                              ...searchParams.passengers,
-                              adults: newAdults,
-                            },
-                          });
-                        }}
-                        className="h-8 w-8 flex items-center justify-center border border-border rounded-lg hover:bg-surface disabled:opacity-50"
-                        disabled={searchParams.passengers.adults <= 1}
-                      >
-                        -
-                      </button>
-                      <span className="w-8 text-center font-medium">
-                        {searchParams.passengers.adults}
-                      </span>
-                      <button
-                        onClick={() => {
-                          setSearchParams({
-                            passengers: {
-                              ...searchParams.passengers,
-                              adults: searchParams.passengers.adults + 1,
-                            },
-                          });
-                        }}
-                        className="h-8 w-8 flex items-center justify-center border border-border rounded-lg hover:bg-surface"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-sm font-medium text-text-primary">
-                        Children
-                      </span>
-                      <p className="text-xs text-text-secondary">2-11 years</p>
-                    </div>
-                    <div className="flex items-center space-x-3">
-                      <button
-                        onClick={() => {
-                          const newChildren = Math.max(
-                            0,
-                            searchParams.passengers.children - 1
-                          );
-                          setSearchParams({
-                            passengers: {
-                              ...searchParams.passengers,
-                              children: newChildren,
-                            },
-                          });
-                        }}
-                        className="h-8 w-8 flex items-center justify-center border border-border rounded-lg hover:bg-surface disabled:opacity-50"
-                        disabled={searchParams.passengers.children <= 0}
-                      >
-                        -
-                      </button>
-                      <span className="w-8 text-center font-medium">
-                        {searchParams.passengers.children}
-                      </span>
-                      <button
-                        onClick={() => {
-                          setSearchParams({
-                            passengers: {
-                              ...searchParams.passengers,
-                              children: searchParams.passengers.children + 1,
-                            },
-                          });
-                        }}
-                        className="h-8 w-8 flex items-center justify-center border border-border rounded-lg hover:bg-surface"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <span className="text-sm font-medium text-text-primary">
-                        Infants
-                      </span>
-                      <p className="text-xs text-text-secondary">
-                        Under 2 years
-                      </p>
-                    </div>
-                    <div className="flex items-center space-x-3">
-                      <button
-                        onClick={() => {
-                          const newInfants = Math.max(
-                            0,
-                            searchParams.passengers.infants - 1
-                          );
-                          setSearchParams({
-                            passengers: {
-                              ...searchParams.passengers,
-                              infants: newInfants,
-                            },
-                          });
-                        }}
-                        className="h-8 w-8 flex items-center justify-center border border-border rounded-lg hover:bg-surface disabled:opacity-50"
-                        disabled={searchParams.passengers.infants <= 0}
-                      >
-                        -
-                      </button>
-                      <span className="w-8 text-center font-medium">
-                        {searchParams.passengers.infants}
-                      </span>
-                      <button
-                        onClick={() => {
-                          setSearchParams({
-                            passengers: {
-                              ...searchParams.passengers,
-                              infants: searchParams.passengers.infants + 1,
-                            },
-                          });
-                        }}
-                        className="h-8 w-8 flex items-center justify-center border border-border rounded-lg hover:bg-surface"
-                      >
-                        +
-                      </button>
-                    </div>
-                  </div>
+                  ))}
                 </div>
               </div>
             )}
           </div>
 
+          {/* Cabin Class - Desktop */}
           <div className="relative" ref={cabinClassRef}>
             <label className="block text-sm font-medium text-text-secondary mb-1">
               Cabin Class
             </label>
             <button
               onClick={() => setShowCabinClass(!showCabinClass)}
-              className="w-full flex items-center justify-between px-4 py-3 border border-border rounded-lg hover:bg-surface transition-colors"
+              className="w-full flex items-center justify-between px-3 py-2.5 border border-border rounded-lg hover:bg-surface transition-colors"
             >
-              <span className="capitalize">
+              <span className="capitalize truncate text-sm">
                 {searchParams.cabinClass.replace("_", " ")}
               </span>
               <ChevronDown
-                className={`h-5 w-5 text-text-secondary transition-transform ${
+                className={`h-4 w-4 text-text-secondary transition-transform ${
                   showCabinClass ? "rotate-180" : ""
                 }`}
               />
             </button>
 
             {showCabinClass && (
-              <div className="absolute z-20 w-full mt-1 bg-white border border-border rounded-lg shadow-lg">
+              <div className="absolute z-50 w-full mt-1 bg-white border border-border rounded-lg shadow-lg">
                 {cabinClasses.map((cabin) => (
                   <button
                     key={cabin.value}
@@ -663,7 +849,7 @@ export const FlightSearch: React.FC = () => {
             isLoading ||
             isSearching
           }
-          className="w-full flex items-center justify-center space-x-2 py-3 bg-primary text-white rounded-lg font-medium hover:bg-primary-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="w-full flex items-center justify-center gap-2 py-3 bg-primary text-white rounded-lg font-medium hover:bg-primary-dark transition-colors disabled:opacity-50 disabled:cursor-not-allowed text-sm md:text-base"
         >
           {isLoading || isSearching ? (
             <>
@@ -680,11 +866,34 @@ export const FlightSearch: React.FC = () => {
 
         {/* Search Tips */}
         <div className="pt-4 border-t border-border">
-          <p className="text-xs text-text-secondary">
-            💡 <span className="font-medium">Tip:</span> Search for popular
-            routes like JFK-LAX or LHR-CDG with dates 7+ days in the future for
-            best results.
-          </p>
+          <div className="flex flex-wrap gap-4">
+            <div className="flex items-center gap-2">
+              <div className="h-6 w-6 bg-primary/10 rounded-full flex items-center justify-center">
+                <Globe className="h-3 w-3 text-primary" />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-text-primary">
+                  Global Search
+                </p>
+                <p className="text-xs text-text-secondary">
+                  Search any airport worldwide
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="h-6 w-6 bg-primary/10 rounded-full flex items-center justify-center">
+                <Clock className="h-3 w-3 text-primary" />
+              </div>
+              <div>
+                <p className="text-xs font-medium text-text-primary">
+                  Best Results
+                </p>
+                <p className="text-xs text-text-secondary">
+                  Search 7+ days ahead
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
     </div>

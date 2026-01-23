@@ -29,19 +29,19 @@ export interface FlightSegment {
   aircraft?: string;
 }
 
-export interface FlightOffer {
-  id: string;
-  price: {
-    amount: number;
-    currency: string;
-  };
-  segments: FlightSegment[];
-  duration: number; // total duration in minutes
-  stops: number;
-  bookingUrl?: string;
-  isBestDeal?: boolean;
-  priceHistory?: PricePoint[];
-}
+// export interface FlightOffer {
+//   id: string;
+//   price: {
+//     amount: number;
+//     currency: string;
+//   };
+//   segments: FlightSegment[];
+//   duration: number; // total duration in minutes
+//   stops: number;
+//   bookingUrl?: string;
+//   isBestDeal?: boolean;
+//   priceHistory?: PricePoint[];
+// }
 
 export interface PricePoint {
   date: string;
@@ -79,4 +79,48 @@ export interface SearchParams {
   };
   cabinClass: "economy" | "premium_economy" | "business" | "first";
   tripType: "one-way" | "round-trip" | "multi-city";
+}
+
+
+// Add to your types/index.ts
+export interface FlightDetails {
+  fareRules?: string[];
+  baggageAllowance: {
+    carryOn: {
+      pieces: number;
+      weight: string;
+    };
+    checked: {
+    pieces: number;
+    weight: string;
+    };
+  };
+  cancellationPolicy: string;
+  bookingClass: string;
+  fareType: string;
+  amenities: string[];
+  seatSelection?: {
+    available: boolean;
+    fee?: number;
+  };
+  mealOptions?: string[];
+}
+
+export interface FlightOffer {
+  id: string;
+  price: {
+    amount: number;
+    currency: string;
+    taxes: number;
+    fees: number;
+    baseFare: number;
+  };
+  segments: FlightSegment[];
+  duration: number;
+  stops: number;
+  isBestDeal?: boolean;
+  priceHistory?: PricePoint[];
+  details?: FlightDetails;
+  bookingUrl?: string;
+  deepLink?: string;
 }

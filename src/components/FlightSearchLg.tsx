@@ -13,6 +13,8 @@ import {
   Globe,
   Building,
   Navigation,
+  ArrowDown,
+  ArrowUpIcon,
 } from "lucide-react";
 import { Airport } from "@/types";
 
@@ -92,6 +94,7 @@ export const FlightSearchLg: React.FC = () => {
   }, []);
 
   const handleSearch = async () => {
+    window.location.href = "#results";
     if (!searchParams.origin || !searchParams.destination) {
       setError("Please enter origin and destination");
       return;
@@ -357,12 +360,12 @@ export const FlightSearchLg: React.FC = () => {
   }, [searchParams.tripType, searchParams.departureDate]);
 
   return (
-    <div className="p-6 lg:p-8 bg-white rounded-2xl shadow-xl w-full max-w-6xl mx-auto">
+    <div className="p-6 lg:p-8 bg-white rounded-[30px] scale-[0.90] shadow-xl w-full max-w-6xl mx-auto ">
       {/* Header with Search Mode Toggle */}
       <div className="mb-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+            <h1 className="text-3xl head font-bold text-gray-900 mb-2">
               Find Your Perfect Flight
             </h1>
             <p className="text-gray-600">
@@ -437,7 +440,7 @@ export const FlightSearchLg: React.FC = () => {
             <label className="block text-sm font-semibold text-gray-800 mb-2">
               <div className="flex items-center gap-2">
                 <div className="h-8 w-8 bg-blue-100 rounded-lg flex items-center justify-center">
-                  <Plane className="h-4 w-4 text-blue-600" />
+                  <ArrowUpIcon className="h-4 w-4 text-blue-600" />
                 </div>
                 <span>From</span>
               </div>
@@ -451,7 +454,7 @@ export const FlightSearchLg: React.FC = () => {
                 value={searchParams.origin}
                 onChange={handleOriginChange}
                 placeholder="Airport code, city, or region..."
-                className="w-full pl-12 pr-12 py-4 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-lg"
+                className="w-full pl-12 pr-12 py-2.5 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-lg"
               />
               {searchParams.origin && (
                 <button
@@ -517,7 +520,7 @@ export const FlightSearchLg: React.FC = () => {
             <label className="block text-sm font-semibold text-gray-800 mb-2">
               <div className="flex items-center gap-2">
                 <div className="h-8 w-8 bg-green-100 rounded-lg flex items-center justify-center">
-                  <Plane className="h-4 w-4 text-green-600 rotate-45" />
+                  <ArrowDown className="h-4 w-4 text-green-600" />
                 </div>
                 <span>To</span>
               </div>
@@ -531,7 +534,7 @@ export const FlightSearchLg: React.FC = () => {
                 value={searchParams.destination}
                 onChange={handleDestinationChange}
                 placeholder="Airport code, city, or region..."
-                className="w-full pl-12 pr-12 py-4 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100 text-lg"
+                className="w-full pl-12 pr-12 py-2.5 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-green-500 focus:ring-2 focus:ring-green-100 text-lg"
               />
               {searchParams.destination && (
                 <button
