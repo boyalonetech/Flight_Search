@@ -3,6 +3,7 @@ import { Layout } from "./components/Layout";
 import { flightApi } from "./services/flightApi";
 import { useFlightStore } from "./store/flightStore";
 import "./index.css";
+import { Header } from "./components/Header";
 
 function App() {
   const { setLoading, setError, setFlights } = useFlightStore();
@@ -68,7 +69,12 @@ function App() {
     }
   }, [setLoading, setError, setFlights, initialized]);
 
-  return <Layout />;
+  return (
+    <>
+      <Header />
+      <Layout />;
+    </>
+  );
 }
 
 export default App;

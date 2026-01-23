@@ -124,3 +124,33 @@ export interface FlightOffer {
   bookingUrl?: string;
   deepLink?: string;
 }
+
+
+export interface Booking {
+  id: string;
+  bookingReference: string;
+  flight: FlightOffer;
+  passengerInfo: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone: string;
+  };
+  paymentInfo: {
+    lastFour: string;
+    cardType: string;
+  };
+  bookingDate: string;
+  status: "confirmed" | "pending" | "cancelled";
+  totalPrice: number;
+  currency: string;
+}
+
+// Add these interfaces to existing types if needed
+export interface FlightPrice {
+  amount: number;
+  currency: string;
+  baseFare?: number;
+  taxes?: number;
+  fees?: number;
+}

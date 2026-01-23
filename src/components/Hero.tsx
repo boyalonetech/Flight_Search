@@ -1,40 +1,7 @@
-import React, { useState } from "react";
-import {
-  Plane,
-  Search,
-  Calendar,
-  Users,
-  ChevronDown,
-  ArrowRightLeft,
-  Settings,
-  Sparkles,
-  MapPin,
-} from "lucide-react";
+import { Plane, Search, Settings, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 
 export const Hero: React.FC = () => {
-  const tabs = [
-    { id: "round-trip", label: "Round trip" },
-    { id: "one-way", label: "One way" },
-    { id: "multi-city", label: "Multi-city" },
-  ];
-
-  const cabinClasses = [
-    { value: "economy", label: "Economy" },
-    { value: "premium", label: "Premium Economy" },
-    { value: "business", label: "Business" },
-    { value: "first", label: "First Class" },
-  ];
-
-  const popularDestinations = [
-    { city: "New York", code: "JFK", price: "$299", icon: "✈️" },
-    { city: "London", code: "LHR", price: "$499", icon: "🌍" },
-    { city: "Tokyo", code: "HND", price: "$699", icon: "🗼" },
-    { city: "Paris", code: "CDG", price: "$399", icon: "🗼" },
-    { city: "Dubai", code: "DXB", price: "$599", icon: "🌆" },
-    { city: "Sydney", code: "SYD", price: "$799", icon: "🇦🇺" },
-  ];
-
   return (
     <section className="relative bg-transparent">
       {/* Subtle Grid Pattern */}
@@ -55,7 +22,7 @@ export const Hero: React.FC = () => {
               initial={{ opacity: 0, y: -10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.1 }}
-              className="inline-flex items-center gap-2 bg-black/50 backdrop-blur-sm px-4 py-2 rounded-full mb-6 border border-black/10"
+              className="inline-flex items-center gap-2 bg-black/20 backdrop-blur-sm px-4 py-2 rounded-full mb-6 border border-black/10"
             >
               <Search className="h-4 w-4 text-white" />
               <span className="text-sm font-medium text-white">
@@ -84,93 +51,6 @@ export const Hero: React.FC = () => {
               filters, and personalized recommendations.
             </motion.p>
           </div>
-
-          {/* Popular Destinations */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.6 }}
-            className="mt-16 hidden"
-          >
-            <h3 className="text-2xl font-bold text-black mb-6 text-center">
-              Popular Destinations
-            </h3>
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-              {popularDestinations.map((destination) => (
-                <button
-                  key={destination.city}
-                  className="group relative bg-white rounded-xl border border-gray-200 p-4 hover:border-black hover:shadow-lg transition-all duration-300"
-                >
-                  <div className="text-2xl mb-2">{destination.icon}</div>
-                  <div className="text-center">
-                    <div className="font-bold text-black group-hover:text-gray-800">
-                      {destination.city}
-                    </div>
-                    <div className="text-sm text-gray-500">
-                      {destination.code}
-                    </div>
-                    <div className="text-lg font-bold text-black mt-2">
-                      {destination.price}
-                    </div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </motion.div>
-
-          {/* Stats Section */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.7 }}
-            className="mt-16 pt-8 border-t hidden border-gray-200"
-          >
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-6">
-              {[
-                { label: "Live Prices", value: "Updated every 5 min" },
-                { label: "Airline Partners", value: "200+" },
-                { label: "Destinations", value: "5,000+" },
-                { label: "Happy Travelers", value: "1M+" },
-              ].map((stat, i) => (
-                <div
-                  key={stat.label}
-                  className="bg-gray-50 rounded-xl p-4 border border-gray-200"
-                >
-                  <div className="text-sm text-gray-600">{stat.label}</div>
-                  <div className="text-xl font-bold text-black">
-                    {stat.value}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </motion.div>
-
-          {/* Features */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ delay: 0.8 }}
-            className="mt-16 hidden"
-          >
-            <div className="flex flex-wrap items-center justify-center gap-8 text-gray-600">
-              <div className="flex items-center gap-2">
-                <Sparkles className="h-5 w-5" />
-                <span className="text-sm">Best Price Guarantee</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Plane className="h-5 w-5" />
-                <span className="text-sm">Real-time Availability</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Search className="h-5 w-5" />
-                <span className="text-sm">Smart Search</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <Settings className="h-5 w-5" />
-                <span className="text-sm">Flexible Options</span>
-              </div>
-            </div>
-          </motion.div>
         </motion.div>
       </div>
     </section>

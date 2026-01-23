@@ -360,7 +360,7 @@ export const FlightSearchLg: React.FC = () => {
   }, [searchParams.tripType, searchParams.departureDate]);
 
   return (
-    <div className="p-6 lg:p-8 bg-white rounded-[30px] scale-[0.90] shadow-xl w-full max-w-6xl mx-auto ">
+    <div className="xl:p-6 lg:p-8 md:bg-white rounded-[30px] scale-[0.90] shadow-xl w-full max-w-6xl mx-auto ">
       {/* Header with Search Mode Toggle */}
       <div className="mb-8">
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">

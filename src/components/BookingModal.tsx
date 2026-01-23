@@ -1,14 +1,24 @@
-// src/components/BookingModal.tsx
 import React, { useState } from "react";
 import { FlightOffer } from "@/types";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, CreditCard, User, Lock, CheckCircle, Loader } from "lucide-react";
+import {
+  X,
+  CreditCard,
+  User,
+  Lock,
+  CheckCircle,
+  Loader,
+  Calendar,
+  MapPin,
+  Clock,
+} from "lucide-react";
+import { useBookingStore } from "../store/bookingStore";
 
 interface BookingModalProps {
   flight: FlightOffer | null;
   isOpen: boolean;
   onClose: () => void;
-  onComplete: () => void;
+  onComplete: (bookingReference: string) => void;
 }
 
 export const BookingModal: React.FC<BookingModalProps> = ({
@@ -20,6 +30,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
   const [step, setStep] = useState<number>(1);
   const [isProcessing, setIsProcessing] = useState(false);
   const [bookingComplete, setBookingComplete] = useState(false);
+  const [bookingReference, setBookingReference] = useState<string>("");
   const [passengerInfo, setPassengerInfo] = useState({
     firstName: "",
     lastName: "",
@@ -33,36 +44,86 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     name: "",
   });
 
+  const { addBooking } = useBookingStore();
+
   const handleBooking = async () => {
     setIsProcessing(true);
 
-    // Simulate API call
+    // Simulate API call and payment processing
     setTimeout(() => {
-      setIsProcessing(false);
-      setBookingComplete(true);
+      try {
+        if (!flight) throw new Error("No flight selected");
 
-      // In real app, this would:
-      // 1. Submit booking to backend
-      // 2. Process payment
-      // 3. Generate booking confirmation
+        // Create booking
+        const booking = addBooking({
+          flight: {
+            ...flight,
+            price: {
+              ...flight.price,
+              baseFare: flight.price.amount * 0.7,
+              taxes: flight.price.amount * 0.2,
+              fees: flight.price.amount * 0.1,
+            },
+          },
+          passengerInfo,
+          paymentInfo: {
+            lastFour: paymentInfo.cardNumber.slice(-4),
+            cardType: getCardType(paymentInfo.cardNumber),
+          },
+          status: "confirmed",
+          totalPrice: flight.price.amount,
+          currency: flight.price.currency,
+        });
 
-      setTimeout(() => {
-        onComplete();
-        onClose();
-        setStep(1);
-        setBookingComplete(false);
-      }, 3000);
+        setBookingReference(booking.bookingReference);
+        setIsProcessing(false);
+        setBookingComplete(true);
+
+        // Call completion callback with booking reference
+        setTimeout(() => {
+          onComplete(booking.bookingReference);
+        }, 2000);
+      } catch (error) {
+        console.error("Booking failed:", error);
+        setIsProcessing(false);
+        // You would show an error message here in a real app
+      }
     }, 2000);
   };
 
-  if (!flight) return null;
+  const getCardType = (cardNumber: string): string => {
+    if (cardNumber.startsWith("4")) return "Visa";
+    if (cardNumber.startsWith("5")) return "MasterCard";
+    if (cardNumber.startsWith("3")) return "American Express";
+    if (cardNumber.startsWith("6")) return "Discover";
+    return "Credit Card";
+  };
 
   const formatCurrency = (amount: number) => {
+    if (!flight) return "$0.00";
     return new Intl.NumberFormat("en-US", {
       style: "currency",
       currency: flight.price.currency,
     }).format(amount);
   };
+
+  const formatDate = (dateString: string) => {
+    return new Date(dateString).toLocaleDateString("en-US", {
+      weekday: "short",
+      month: "short",
+      day: "numeric",
+    });
+  };
+
+  const formatTime = (dateString: string) => {
+    return new Date(dateString).toLocaleTimeString("en-US", {
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
+
+  if (!flight) return null;
 
   return (
     <AnimatePresence>
@@ -94,16 +155,70 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                     Your flight has been successfully booked. A confirmation
                     email has been sent to {passengerInfo.email}.
                   </p>
-                  <div className="bg-surface rounded-xl p-4 mb-6">
-                    <div className="font-medium">
-                      Booking Reference: SKY-
-                      {Math.random().toString(36).substr(2, 8).toUpperCase()}
+
+                  <div className="bg-primary/5 border border-primary/20 rounded-xl p-4 mb-6">
+                    <div className="font-bold text-lg text-primary">
+                      Booking Reference: {bookingReference}
                     </div>
-                    <div className="text-sm text-text-secondary">
-                      {flight.segments[0].flightNumber} •{" "}
-                      {flight.segments[0].airline.name}
+                    <div className="text-sm text-text-secondary mt-1">
+                      Save this reference for future inquiries
                     </div>
                   </div>
+
+                  {/* Quick flight summary */}
+                  <div className="bg-surface rounded-xl p-4 mb-6">
+                    <div className="flex items-center justify-between mb-3">
+                      <div className="flex items-center space-x-2">
+                        <div className="h-10 w-10 bg-white border rounded-lg flex items-center justify-center">
+                          <span className="font-bold">
+                            {flight.segments[0].airline.code}
+                          </span>
+                        </div>
+                        <div>
+                          <div className="font-semibold">
+                            {flight.segments[0].airline.name}
+                          </div>
+                          <div className="text-sm text-text-secondary">
+                            {flight.segments[0].flightNumber}
+                          </div>
+                        </div>
+                      </div>
+                      <div className="text-right">
+                        <div className="text-2xl font-bold text-primary">
+                          {formatCurrency(flight.price.amount)}
+                        </div>
+                        <div className="text-sm text-text-secondary">Total</div>
+                      </div>
+                    </div>
+
+                    <div className="border-t border-border pt-3">
+                      <div className="grid grid-cols-2 gap-4">
+                        <div className="flex items-center space-x-2">
+                          <MapPin className="h-4 w-4 text-text-secondary" />
+                          <div>
+                            <div className="text-sm font-medium">
+                              {flight.segments[0].departure.airport.iataCode}
+                            </div>
+                            <div className="text-xs text-text-secondary">
+                              {flight.segments[0].departure.airport.city}
+                            </div>
+                          </div>
+                        </div>
+                        <div className="flex items-center space-x-2">
+                          <Calendar className="h-4 w-4 text-text-secondary" />
+                          <div>
+                            <div className="text-sm font-medium">
+                              {formatDate(flight.segments[0].departure.time)}
+                            </div>
+                            <div className="text-xs text-text-secondary">
+                              {formatTime(flight.segments[0].departure.time)}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
                   <button
                     onClick={onClose}
                     className="px-6 py-3 bg-primary text-white rounded-lg font-medium hover:bg-primary-dark transition-colors"
@@ -177,7 +292,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                           <div className="grid grid-cols-2 gap-4">
                             <div>
                               <label className="block text-sm font-medium text-text-secondary mb-1">
-                                First Name
+                                First Name *
                               </label>
                               <input
                                 type="text"
@@ -190,11 +305,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 }
                                 className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                                 placeholder="John"
+                                required
                               />
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-text-secondary mb-1">
-                                Last Name
+                                Last Name *
                               </label>
                               <input
                                 type="text"
@@ -207,12 +323,13 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 }
                                 className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                                 placeholder="Doe"
+                                required
                               />
                             </div>
                           </div>
                           <div>
                             <label className="block text-sm font-medium text-text-secondary mb-1">
-                              Email Address
+                              Email Address *
                             </label>
                             <input
                               type="email"
@@ -225,11 +342,12 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               }
                               className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                               placeholder="john@example.com"
+                              required
                             />
                           </div>
                           <div>
                             <label className="block text-sm font-medium text-text-secondary mb-1">
-                              Phone Number
+                              Phone Number *
                             </label>
                             <input
                               type="tel"
@@ -242,6 +360,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               }
                               className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                               placeholder="+1 (555) 123-4567"
+                              required
                             />
                           </div>
                         </div>
@@ -256,7 +375,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <div className="space-y-4">
                           <div>
                             <label className="block text-sm font-medium text-text-secondary mb-1">
-                              Card Number
+                              Card Number *
                             </label>
                             <div className="relative">
                               <CreditCard className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-text-secondary" />
@@ -266,18 +385,22 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 onChange={(e) =>
                                   setPaymentInfo({
                                     ...paymentInfo,
-                                    cardNumber: e.target.value,
+                                    cardNumber: e.target.value
+                                      .replace(/\D/g, "")
+                                      .slice(0, 16),
                                   })
                                 }
                                 className="w-full pl-10 pr-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                                 placeholder="1234 5678 9012 3456"
+                                maxLength={16}
+                                required
                               />
                             </div>
                           </div>
                           <div className="grid grid-cols-2 gap-4">
                             <div>
                               <label className="block text-sm font-medium text-text-secondary mb-1">
-                                Expiry Date
+                                Expiry Date (MM/YY) *
                               </label>
                               <input
                                 type="text"
@@ -285,16 +408,21 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 onChange={(e) =>
                                   setPaymentInfo({
                                     ...paymentInfo,
-                                    expiry: e.target.value,
+                                    expiry: e.target.value
+                                      .replace(/\D/g, "")
+                                      .slice(0, 4)
+                                      .replace(/(\d{2})(\d{0,2})/, "$1/$2"),
                                   })
                                 }
                                 className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                                 placeholder="MM/YY"
+                                maxLength={5}
+                                required
                               />
                             </div>
                             <div>
                               <label className="block text-sm font-medium text-text-secondary mb-1">
-                                CVV
+                                CVV *
                               </label>
                               <input
                                 type="text"
@@ -302,17 +430,21 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                                 onChange={(e) =>
                                   setPaymentInfo({
                                     ...paymentInfo,
-                                    cvv: e.target.value,
+                                    cvv: e.target.value
+                                      .replace(/\D/g, "")
+                                      .slice(0, 4),
                                   })
                                 }
                                 className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                                 placeholder="123"
+                                maxLength={4}
+                                required
                               />
                             </div>
                           </div>
                           <div>
                             <label className="block text-sm font-medium text-text-secondary mb-1">
-                              Name on Card
+                              Name on Card *
                             </label>
                             <input
                               type="text"
@@ -325,6 +457,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                               }
                               className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary"
                               placeholder="John Doe"
+                              required
                             />
                           </div>
                         </div>
@@ -336,26 +469,76 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                         <h3 className="text-lg font-semibold text-text-primary mb-4">
                           Review & Confirm
                         </h3>
-                        <div className="bg-surface rounded-xl p-4 mb-6">
-                          <div className="flex justify-between items-center mb-4">
-                            <div>
-                              <div className="font-semibold">
-                                {flight.segments[0].airline.name}
+
+                        {/* Flight Details Summary */}
+                        <div className="bg-surface rounded-xl p-4 mb-4">
+                          <div className="flex items-center justify-between mb-3">
+                            <div className="flex items-center space-x-3">
+                              <div className="h-12 w-12 bg-white border rounded-lg flex items-center justify-center">
+                                <span className="font-bold text-lg">
+                                  {flight.segments[0].airline.code}
+                                </span>
                               </div>
-                              <div className="text-sm text-text-secondary">
-                                {flight.segments[0].flightNumber}
+                              <div>
+                                <div className="font-semibold">
+                                  {flight.segments[0].airline.name}
+                                </div>
+                                <div className="text-sm text-text-secondary">
+                                  Flight {flight.segments[0].flightNumber} •{" "}
+                                  {flight.stops === 0
+                                    ? "Non-stop"
+                                    : `${flight.stops} stop${
+                                        flight.stops > 1 ? "s" : ""
+                                      }`}
+                                </div>
                               </div>
                             </div>
-                            <div className="text-2xl font-bold text-primary">
-                              {formatCurrency(flight.price.amount)}
+                            <div className="text-right">
+                              <div className="text-2xl font-bold text-primary">
+                                {formatCurrency(flight.price.amount)}
+                              </div>
                             </div>
                           </div>
 
-                          <div className="space-y-2 text-sm">
+                          <div className="border-t border-border pt-3">
+                            <div className="space-y-2">
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center space-x-2">
+                                  <Calendar className="h-4 w-4 text-text-secondary" />
+                                  <span className="text-sm font-medium">
+                                    Date
+                                  </span>
+                                </div>
+                                <span className="text-sm">
+                                  {formatDate(
+                                    flight.segments[0].departure.time
+                                  )}
+                                </span>
+                              </div>
+                              <div className="flex items-center justify-between">
+                                <div className="flex items-center space-x-2">
+                                  <Clock className="h-4 w-4 text-text-secondary" />
+                                  <span className="text-sm font-medium">
+                                    Duration
+                                  </span>
+                                </div>
+                                <span className="text-sm">
+                                  {Math.floor(flight.duration / 60)}h{" "}
+                                  {flight.duration % 60}m
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Passenger Details */}
+                        <div className="bg-surface rounded-xl p-4 mb-4">
+                          <h4 className="font-semibold mb-2">
+                            Passenger Details
+                          </h4>
+                          <div className="space-y-1 text-sm">
                             <div className="flex justify-between">
-                              <span className="text-text-secondary">
-                                Passenger:
-                              </span>
+                              <span className="text-text-secondary">Name:</span>
                               <span>
                                 {passengerInfo.firstName}{" "}
                                 {passengerInfo.lastName}
@@ -369,15 +552,40 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             </div>
                             <div className="flex justify-between">
                               <span className="text-text-secondary">
-                                Payment:
+                                Phone:
                               </span>
-                              <span>
-                                •••• {paymentInfo.cardNumber.slice(-4)}
-                              </span>
+                              <span>{passengerInfo.phone}</span>
                             </div>
                           </div>
                         </div>
 
+                        {/* Payment Details */}
+                        <div className="bg-surface rounded-xl p-4 mb-6">
+                          <h4 className="font-semibold mb-2">Payment Method</h4>
+                          <div className="space-y-1 text-sm">
+                            <div className="flex justify-between">
+                              <span className="text-text-secondary">Card:</span>
+                              <span>
+                                {getCardType(paymentInfo.cardNumber)} ••••{" "}
+                                {paymentInfo.cardNumber.slice(-4)}
+                              </span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-text-secondary">
+                                Expires:
+                              </span>
+                              <span>{paymentInfo.expiry}</span>
+                            </div>
+                            <div className="flex justify-between">
+                              <span className="text-text-secondary">
+                                Name on Card:
+                              </span>
+                              <span>{paymentInfo.name}</span>
+                            </div>
+                          </div>
+                        </div>
+
+                        {/* Security Notice */}
                         <div className="bg-success/10 border border-success/20 rounded-xl p-4 mb-6">
                           <div className="flex items-start">
                             <Lock className="h-5 w-5 text-success mr-2 mt-0.5" />
@@ -395,17 +603,14 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                       </div>
                     )}
 
-                    {/* Price Summary */}
+                    {/* Price Breakdown */}
                     <div className="bg-surface rounded-xl p-4 mt-6">
+                      <h4 className="font-semibold mb-3">Price Breakdown</h4>
                       <div className="space-y-2">
                         <div className="flex justify-between">
-                          <span className="text-text-secondary">
-                            Flight Price
-                          </span>
+                          <span className="text-text-secondary">Base Fare</span>
                           <span>
-                            {formatCurrency(
-                              flight.price.baseFare || flight.price.amount * 0.7
-                            )}
+                            {formatCurrency(flight.price.amount * 0.7)}
                           </span>
                         </div>
                         <div className="flex justify-between">
@@ -413,19 +618,15 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             Taxes & Fees
                           </span>
                           <span>
-                            {formatCurrency(
-                              flight.price.taxes || flight.price.amount * 0.2
-                            )}
+                            {formatCurrency(flight.price.amount * 0.2)}
                           </span>
                         </div>
                         <div className="flex justify-between">
                           <span className="text-text-secondary">
-                            Service Fee
+                            Service Charge
                           </span>
                           <span>
-                            {formatCurrency(
-                              flight.price.fees || flight.price.amount * 0.1
-                            )}
+                            {formatCurrency(flight.price.amount * 0.1)}
                           </span>
                         </div>
                         <div className="border-t border-border pt-2">
@@ -462,7 +663,19 @@ export const BookingModal: React.FC<BookingModalProps> = ({
                             handleBooking();
                           }
                         }}
-                        disabled={isProcessing}
+                        disabled={
+                          isProcessing ||
+                          (step === 1 &&
+                            (!passengerInfo.firstName ||
+                              !passengerInfo.lastName ||
+                              !passengerInfo.email ||
+                              !passengerInfo.phone)) ||
+                          (step === 2 &&
+                            (!paymentInfo.cardNumber ||
+                              !paymentInfo.expiry ||
+                              !paymentInfo.cvv ||
+                              !paymentInfo.name))
+                        }
                         className="px-6 py-3 bg-primary text-white rounded-lg font-medium hover:bg-primary-dark transition-colors flex items-center gap-2 disabled:opacity-50"
                       >
                         {isProcessing ? (

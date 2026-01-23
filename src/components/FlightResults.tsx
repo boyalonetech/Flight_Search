@@ -175,7 +175,7 @@ const FlightCard: React.FC<{
           </div>
 
           {/* Additional Info */}
-          <div className="flex flex-wrap items-center gap-3 text-sm text-text-secondary">
+          <div className="md:flex flex-wrap items-center gap-3 text-sm text-text-secondary hidden">
             <div className="flex items-center space-x-1.5 bg-surface px-3 py-1.5 rounded-lg">
               <Clock className="h-4 w-4" />
               <span className="font-medium">
@@ -207,7 +207,7 @@ const FlightCard: React.FC<{
         {/* Right Section - Price and Actions */}
         <div className="mt-5 lg:mt-0 lg:ml-6 lg:border-l lg:border-border lg:pl-6 lg:min-w-[240px]">
           <div className="text-right lg:text-left">
-            <div className="mb-4">
+            <div className="mb-4 flex items-center justify-between flex-row-reverse">
               <div className="text-3xl font-bold text-text-primary">
                 {formatCurrency(flight.price.amount, flight.price.currency)}
               </div>
@@ -221,7 +221,7 @@ const FlightCard: React.FC<{
               </div>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-3 flex lg:block">
               <button
                 onClick={() => onSelectFlight(flight)}
                 className="w-full bg-primary text-white py-3 px-4 rounded-xl font-semibold hover:bg-primary-dark transition-colors shadow-sm hover:shadow-md"

@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { FlightSearch } from "./FlightSearch";
 import { FlightResults } from "./FlightResults";
 import { PriceGraph } from "./PriceGraph";
@@ -10,6 +10,7 @@ import { BookingModal } from "./BookingModal";
 import { FlightOffer } from "@/types";
 import { Hero } from "./Hero";
 import { Header } from "./Header";
+import { useLocation } from "react-router-dom";
 
 export const Layout: React.FC = () => {
   const { isLoading, error } = useFlightStore();
@@ -18,6 +19,15 @@ export const Layout: React.FC = () => {
   );
   const [showBookingModal, setShowBookingModal] = useState(false);
   const [showDetailsModal, setShowDetailsModal] = useState(false);
+
+  const { hash } = useLocation();
+
+  useEffect(() => {
+    if (hash) {
+      const el = document.querySelector(hash);
+      el?.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [hash]);
 
   const handleSelectFlight = (flight: FlightOffer) => {
     setSelectedFlight(flight);
@@ -42,13 +52,13 @@ export const Layout: React.FC = () => {
       {/* Hero Section with Search */}
       <div className="relative">
         <div className="absolute inset-0 bg-gradient-to-r from-blue-600/20 to-purple-600/20 z-0" />
-        <div className="bg-[url('/flight2.jpg')] bg-cover bg-center bg-no-repeat relative">
-          <div className="absolute  inset-0 bg-[linear-gradient(to_right,#f0f0f0_1px,transparent_1px),linear-gradient(to_bottom,#f0f0f0_1px,transparent_1px)] bg-[size:3rem_3rem] opacity-[0.12]" />
-          <div className="absolute inset-0 bg-black/20 z-0" />
+        <div className="bg-[url('/flight.webp')] bg-cover bg-center bg-no-repeat relative">
+          <div className="absolute  inset-0 bg-[linear-gradient(to_right,#f0f0f0_1px,transparent_1px),linear-gradient(to_bottom,#f0f0f0_1px,transparent_1px)] bg-[size:3rem_3rem] opacity-[0.11] z-10" />
+          <div className="absolute inset-0 backdrop-blur-[2px] bg-black/20 z-0" />
           <div className=" px-4 py-8 md:py-12 relative z-10">
             <Hero />
             {/* Large Screen Search - Only show on lg screens and above */}
-            <div className="hidden lg:block -mt-20">
+            <div className="hidden lg:block -mt-20" id="search">
               <div className="bg-transparent  rounded-2xl  border-0 border-white/20 p-6 ">
                 <FlightSearchLg />
               </div>
@@ -59,23 +69,32 @@ export const Layout: React.FC = () => {
 
       {/* Main Content */}
       <main
-        className=" px-4 py-6 md:py-8 mt-14 md:mt-18 relative z-20"
+        className=" md:px-4 py-6 md:py-8 md:mt-14 md:mt-18 relative z-30"
         id="results"
       >
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
           {/* Mobile Search & Filters (shown only on small screens) */}
           <div className="lg:hidden space-y-4">
-            <div className="bg-white rounded-xl border border-border shadow-sm p-4">
+            <div className=" rounded-xl border border-border shadow-sm xl:p-4">
               <FlightSearch />
             </div>
-            <div className="bg-white rounded-xl border border-border shadow-sm p-4">
-              <FlightFilters />
-            </div>
+          </div>
+
+          {/* Centered "Book Your Flight" Section */}
+          <div className="absolute left-1/2 hidden  transform -translate-y-6 md:-translate-y-none  -translate-x-1/2 -mt-8 lg:flex flex-col items-center justify-center w-full max-w-4xl">
+            <h1 className="text-4xl text-center font-bold head text-blue-700/90">
+              Book Your Flight
+            </h1>
+
+            <p className="mt-2 text-center text-sm hidden md:block text-slate-600 max-w-md">
+              Search, compare, and book flights at the best prices — fast and
+              hassle-free.
+            </p>
           </div>
 
           {/* Desktop Layout */}
           <div className="lg:col-span-4 space-y-6 mt-50">
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mt-20">
               {/* Desktop Filters Sidebar (hidden on mobile) */}
               <div className="hidden lg:block lg:col-span-1">
                 <div className="sticky top-6 space-y-6">
