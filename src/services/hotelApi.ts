@@ -139,19 +139,28 @@ export const hotelApi = {
 
       console.log("✅ Amadeus access token obtained successfully");
       return cachedToken as string;
-    } catch (error: any) {
-      console.error(
-        "❌ Failed to get Amadeus access token:",
-        error.response?.data || error.message
-      );
+    } catch (err) {
+      console.error("❌ Failed to get Amadeus access token:", err);
 
-      if (error.response?.status === 401) {
-        throw new Error("Invalid Amadeus API credentials");
-      } else if (error.response?.status === 429) {
-        throw new Error("API rate limit exceeded. Please try again later.");
+      let errorMessage = "Unknown error occurred";
+      if (axios.isAxiosError(err)) {
+        const status = err.response?.status;
+        const data = err.response?.data;
+
+        if (status === 401) {
+          errorMessage = "Invalid Amadeus API credentials";
+        } else if (status === 429) {
+          errorMessage = "API rate limit exceeded. Please try again later.";
+        } else if (data?.message) {
+          errorMessage = `Authentication failed: ${data.message}`;
+        } else if (err.message) {
+          errorMessage = `Authentication failed: ${err.message}`;
+        }
+      } else if (err instanceof Error) {
+        errorMessage = err.message;
       }
 
-      throw new Error(`Authentication failed: ${error.message}`);
+      throw new Error(errorMessage);
     }
   },
 
@@ -190,7 +199,7 @@ export const hotelApi = {
             Authorization: `Bearer ${token}`,
           },
           params: searchParams,
-          timeout: parseInt(process.env.VITE_API_TIMEOUT || "3000"),
+          timeout: parseInt(import.meta.env.VITE_API_TIMEOUT || "3000"),
         }
       );
 
@@ -201,24 +210,25 @@ export const hotelApi = {
       }
 
       return response.data.data;
-    } catch (error: any) {
-      console.error(
-        "❌ Hotel search error:",
-        error.response?.data || error.message
-      );
+    } catch (err) {
+      console.error("❌ Hotel search error:", err);
 
-      if (error.response?.status === 401) {
-        // Token expired, clear cache and retry once
-        hotelApi.clearToken();
-        console.log("🔄 Token expired, retrying with new token...");
-        return hotelApi.searchHotels(params);
+      if (axios.isAxiosError(err)) {
+        const status = err.response?.status;
+
+        if (status === 401) {
+          // Token expired, clear cache and retry once
+          hotelApi.clearToken();
+          console.log("🔄 Token expired, retrying with new token...");
+          return hotelApi.searchHotels(params);
+        }
+
+        if (status === 429) {
+          throw new Error("Too many requests. Please wait a moment.");
+        }
       }
 
-      if (error.response?.status === 429) {
-        throw new Error("Too many requests. Please wait a moment.");
-      }
-
-      throw error;
+      throw new Error("Hotel search failed. Please try again.");
     }
   },
 
@@ -228,7 +238,7 @@ export const hotelApi = {
     checkInDate: string,
     checkOutDate: string,
     guests: number = 1
-  ): Promise<any[]> => {
+  ): Promise<HotelOffer[]> => {
     const params: SearchParams = {
       cityCode,
       checkInDate,
@@ -269,12 +279,9 @@ export const hotelApi = {
       );
 
       return response.data;
-    } catch (error: any) {
-      console.error(
-        "❌ Get hotel offers error:",
-        error.response?.data || error.message
-      );
-      throw error;
+    } catch (err) {
+      console.error("❌ Get hotel offers error:", err);
+      throw new Error("Failed to get hotel offers");
     }
   },
 
@@ -302,11 +309,8 @@ export const hotelApi = {
       );
 
       return response.data.data || [];
-    } catch (error: any) {
-      console.error(
-        "❌ Location search error:",
-        error.response?.data || error.message
-      );
+    } catch (err) {
+      console.error("❌ Location search error:", err);
       return [];
     }
   },

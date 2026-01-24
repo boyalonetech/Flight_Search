@@ -492,7 +492,7 @@ export const PriceGraph: React.FC = () => {
                       : "text-gray-600 hover:text-gray-900"
                   }`}
                 >
-                  {days}D
+                  {days}d
                 </button>
               ))}
             </div>

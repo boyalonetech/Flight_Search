@@ -36,20 +36,7 @@ interface FlightState {
   ) => Promise<void>;
 }
 
-// Helper to safely get environment variable
-const getEnvVariable = (key: string, defaultValue: string = ""): string => {
-  // Check if we're in Vite environment
-  if (typeof import.meta !== "undefined" && import.meta.env) {
-    const env = import.meta.env as unknown as Record<string, string | undefined>;
-    return env[key] || defaultValue;
-  }
-  // Fallback for Node.js/other environments
-  if (typeof process !== "undefined" && process.env) {
-    return process.env[key] || defaultValue;
-  }
-  return defaultValue;
-};
-
+// Default filters
 const defaultFilters: SearchFilters = {
   minPrice: 0,
   maxPrice: 5000,
@@ -144,11 +131,14 @@ export const useFlightStore = create<FlightState>((set) => ({
       );
 
       hotelStore.useHotelStore.getState().setHotels(hotels);
-    } catch (error: any) {
+    } catch (err) {
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to search for hotels";
+
       set({
-        hotelsError: error.message || "Failed to search for hotels",
+        hotelsError: errorMessage,
       });
-      console.error("Hotel search error:", error);
+      console.error("Hotel search error:", err);
     } finally {
       set({ hotelsLoading: false });
     }

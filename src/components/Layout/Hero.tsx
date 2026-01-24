@@ -25,7 +25,7 @@ export const Hero: React.FC = () => {
               className="inline-flex items-center gap-2 bg-black/20 backdrop-blur-sm px-4 py-2 rounded-full mb-6 border border-black/10"
             >
               <Search className="h-4 w-4 text-white" />
-              <span className="text-sm font-medium text-white">
+              <span className="text-sm font-medium head-small text-white">
                 Discover Amazing Destinations
               </span>
             </motion.div>
@@ -34,7 +34,7 @@ export const Hero: React.FC = () => {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.2 }}
-              className="text-4xl lg:text-6xl head font-bold text-white mb-6 leading-tight"
+              className="head-text text-[35px]  lg:text-6xl head font-bold text-white mb-6 leading-tight"
             >
               Find Your Perfect
               <br />
@@ -45,7 +45,7 @@ export const Hero: React.FC = () => {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               transition={{ delay: 0.3 }}
-              className="text-lg text-gray-100 head max-w-2xl mx-auto"
+              className="head-small text-[16px] md:text-lg text-gray-100 head max-w-2xl mx-auto"
             >
               Search, compare, and book flights with real-time prices, smart
               filters, and personalized recommendations.

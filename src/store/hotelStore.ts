@@ -38,7 +38,10 @@ const getEnvVariable = (key: string, defaultValue: string = ""): string => {
   // Check if we're in Vite environment
   if (typeof import.meta !== "undefined" && import.meta.env) {
     // import.meta.env has a typed interface; cast to a record so we can index by string
-    const env = import.meta.env as unknown as Record<string, string | undefined>;
+    const env = import.meta.env as unknown as Record<
+      string,
+      string | undefined
+    >;
     return env[key] || defaultValue;
   }
   // Fallback for Node.js/other environments
@@ -47,7 +50,7 @@ const getEnvVariable = (key: string, defaultValue: string = ""): string => {
   }
   return defaultValue;
 };
-  
+
 // Default dates (tomorrow to 3 days from now)
 const tomorrow = new Date();
 tomorrow.setDate(tomorrow.getDate() + 1);
@@ -131,11 +134,13 @@ export const useHotelStore = create<HotelStore>((set, get) => ({
         isLoading: false,
         error: null,
       });
-    } catch (error: any) {
-      console.error("Hotel search error:", error);
+    } catch (err) {
+      console.error("Hotel search error:", err);
+      const errorMessage =
+        err instanceof Error ? err.message : "Failed to search hotels";
       set({
         isLoading: false,
-        error: error.message || "Failed to search hotels",
+        error: errorMessage,
         hotels: [],
         filteredHotels: [],
       });
@@ -162,7 +167,11 @@ function applyFilters(hotels: HotelOffer[], filters: Filters): HotelOffer[] {
 
     // Rating filter
     if (filters.rating !== null) {
-      const hotelRating = parseFloat(hotel.hotel.rating as string);
+      // Handle both string and number ratings
+      const hotelRating =
+        typeof hotel.hotel.rating === "string"
+          ? parseFloat(hotel.hotel.rating)
+          : hotel.hotel.rating || 0;
       if (hotelRating < filters.rating) {
         return false;
       }
