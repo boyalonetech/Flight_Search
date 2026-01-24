@@ -27,7 +27,7 @@ export const Header: React.FC = () => {
 
   return (
     <header className="fixed md:fixed top-4 mb-4 z-20 w-full">
-      <div className="mx-6 px-4 lg:px-6 border-t border-gray-300/50 backdrop-blur-2xl bg-white shadow-md rounded-3xl">
+      <div className="mx-6 px-4 lg:px-6 border-gray-300/50 backdrop-blur-2xl bg-white shadow-md rounded-3xl">
         {/* Desktop Navigation */}
         <nav className="hidden lg:flex items-center justify-between h-20">
           {/* LEFT - Logo */}
@@ -47,9 +47,9 @@ export const Header: React.FC = () => {
           <div className="absolute left-1/2 transform -translate-x-1/2">
             <div className="overflow-hidden flex justify-center gap-2 py-3 px-6">
               {navItems.map((item) => (
-                <Link
+                <a
                   key={item.id}
-                  to={item.id === "flights" ? "/" : `${item.id}`}
+                  href={item.id === "flights" ? "/" : `${item.id}`}
                   onClick={() => setActiveNav(item.id)}
                   className="relative px-6 py-2 rounded-2xl border-[0.1px] border-black/30 font-bold clip-down-inner overflow-hidden group"
                 >
@@ -74,7 +74,7 @@ export const Header: React.FC = () => {
                       }}
                     />
                   )}
-                </Link>
+                </a>
               ))}
             </div>
           </div>

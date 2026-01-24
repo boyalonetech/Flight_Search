@@ -117,40 +117,39 @@ export const Layout: React.FC = () => {
                 <div className="bg-white rounded-xl border border-border shadow-sm overflow-hidden">
                   <PriceGraph />
                 </div>
-
-                {/* Flight Results */}
-                <div className="bg-white rounded-xl border border-border shadow-sm overflow-hidden">
-                  {error && (
-                    <div className="p-4 bg-error/10 border border-error/20 rounded-lg m-4">
-                      <p className="text-error text-sm">{error}</p>
-                    </div>
-                  )}
-
-                  {isLoading ? (
-                    <div className="p-8">
-                      <div className="animate-pulse space-y-4">
-                        {[...Array(3)].map((_, i) => (
-                          <div
-                            key={i}
-                            className="h-32 bg-surface rounded-lg"
-                          ></div>
-                        ))}
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="z-50">
-                      <FlightResults
-                        onSelectFlight={handleSelectFlight}
-                        onViewDetails={handleViewDetails}
-                      />
-                    </div>
-                  )}
-                </div>
               </div>
             </div>
           </div>
         </div>
       </main>
+      {/* Flight Results */}
+      <div
+        className="bg-white rounded-xl border border-border shadow-sm overflow-hidden"
+        id="deals"
+      >
+        {error && (
+          <div className="p-4 bg-error/10 border border-error/20 rounded-lg m-4">
+            <p className="text-error text-sm">{error}</p>
+          </div>
+        )}
+
+        {isLoading ? (
+          <div className="p-8">
+            <div className="animate-pulse space-y-4">
+              {[...Array(3)].map((_, i) => (
+                <div key={i} className="h-32 bg-surface rounded-lg"></div>
+              ))}
+            </div>
+          </div>
+        ) : (
+          <div className="z-50">
+            <FlightResults
+              onSelectFlight={handleSelectFlight}
+              onViewDetails={handleViewDetails}
+            />
+          </div>
+        )}
+      </div>
 
       {/* Booking Modal */}
       <BookingModal
