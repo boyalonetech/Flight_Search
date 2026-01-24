@@ -1,8 +1,6 @@
-// store/flightStore.ts - UPDATED VERSION
 import { create } from "zustand";
 import { FlightOffer, SearchFilters, SearchParams } from "../types";
 import { hotelApi } from "../services/hotelApi";
-import { locationService } from "../services/locationService";
 
 interface FlightState {
   searchParams: SearchParams;
@@ -38,6 +36,20 @@ interface FlightState {
   ) => Promise<void>;
 }
 
+// Helper to safely get environment variable
+const getEnvVariable = (key: string, defaultValue: string = ""): string => {
+  // Check if we're in Vite environment
+  if (typeof import.meta !== "undefined" && import.meta.env) {
+    const env = import.meta.env as unknown as Record<string, string | undefined>;
+    return env[key] || defaultValue;
+  }
+  // Fallback for Node.js/other environments
+  if (typeof process !== "undefined" && process.env) {
+    return process.env[key] || defaultValue;
+  }
+  return defaultValue;
+};
+
 const defaultFilters: SearchFilters = {
   minPrice: 0,
   maxPrice: 5000,
@@ -57,7 +69,7 @@ const defaultSearchParams: SearchParams = {
   tripType: "one-way",
 };
 
-export const useFlightStore = create<FlightState>((set, get) => ({
+export const useFlightStore = create<FlightState>((set) => ({
   searchParams: defaultSearchParams,
   filters: defaultFilters,
   flights: [],
@@ -106,26 +118,13 @@ export const useFlightStore = create<FlightState>((set, get) => ({
     set({ hotelsLoading: true, hotelsError: null });
 
     try {
-      // Get city code from destination (could be airport code or city name)
-      let cityCode = destination;
-
-      // If it looks like a city name (not a 3-letter airport code), try to convert
-      if (
-        destination.length > 3 ||
-        !/^[A-Z]{3}$/.test(destination.toUpperCase())
-      ) {
-        cityCode = await locationService.getCityCode(destination);
-
-        if (!cityCode) {
-          throw new Error(`Could not find city code for: ${destination}`);
-        }
-      }
+      // Get city code from destination
+      const cityCode = destination;
 
       // Store the city code for later use
       set({ destinationCityCode: cityCode });
 
-      // Now search for hotels using the hotel store
-      const { setHotels } : any = await import("./hotelStore");
+      // Dynamically import hotel store to avoid circular dependencies
       const hotelStore = await import("./hotelStore");
 
       // Update hotel search params
@@ -134,7 +133,6 @@ export const useFlightStore = create<FlightState>((set, get) => ({
         checkInDate,
         checkOutDate,
         guests,
-        rooms: 1,
       });
 
       // Search for hotels

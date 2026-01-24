@@ -874,7 +874,7 @@ export const FlightSearchLg: React.FC = () => {
                 isLoading ||
                 isSearching
               }
-              className="w-full flex items-center justify-center space-x-3 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white rounded-xl font-bold text-lg hover:from-blue-700 hover:to-indigo-700 transition-all transform hover:-translate-y-0.5 hover:shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
+              className="w-full flex items-center justify-center space-x-3 py-4 bg-gradient-to-r from-blue-600 to-blue-600 text-white rounded-xl font-bold text-lg hover:from-blue-700 hover:to-blue-700 transition-all transform hover:-translate-y-0.5 hover:shadow-2xl disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
             >
               {isLoading || isSearching ? (
                 <>

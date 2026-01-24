@@ -104,7 +104,7 @@ const FlightCard: React.FC<{
 
           {/* Route and Times */}
           <div className="mb-5">
-            {flight.segments.map((segment, index) => (
+            {flight.segments.map((segment) => (
               <div key={segment.id} className="relative mb-4 last:mb-0">
                 <div className="flex items-center justify-between mb-2">
                   <div className="flex items-center space-x-2">
@@ -255,7 +255,6 @@ const FlightCard: React.FC<{
 
 export const FlightResults: React.FC<FlightResultsProps> = ({
   onSelectFlight,
-  onViewDetails,
 }) => {
   const { flights, filters, setSelectedFlight, setLoading } = useFlightStore();
   const [selectedFlight, setSelectedFlightState] = useState<FlightOffer | null>(
@@ -327,7 +326,7 @@ export const FlightResults: React.FC<FlightResultsProps> = ({
   };
 
   return (
-    <div className="p-4 md:p-6">
+    <div className="p-4 md:p-6" id='deals'>
       {/* Header with Stats and Sort */}
       <div className="flex flex-col md:flex-row md:items-center justify-between mb-6 gap-4">
         <div>

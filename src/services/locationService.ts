@@ -1,160 +1,70 @@
-// services/locationService.ts
-import axios from "axios";
+import { hotelApi } from "./hotelApi";
+
+export interface Location {
+  id: string;
+  name: string;
+  iataCode?: string;
+  address?: {
+    cityName: string;
+    countryCode: string;
+  };
+  subType: string;
+}
+
+export interface PopularCity {
+  name: string;
+  code: string;
+  country: string;
+  image?: string;
+}
 
 export const locationService = {
-  // Get access token
-  getAccessToken: async () => {
-    const params = new URLSearchParams();
-    params.append("grant_type", "client_credentials");
-    params.append("client_id", process.env.NEXT_PUBLIC_AMADEUS_API_KEY!);
-    params.append("client_secret", process.env.NEXT_PUBLIC_AMADEUS_API_SECRET!);
+  // Search locations with caching
+  searchLocations: async (query: string): Promise<Location[]> => {
+    if (query.length < 2) return [];
 
-    const response = await axios.post(
-      "https://test.api.amadeus.com/v1/security/oauth2/token",
-      params,
-      {
-        headers: {
-          "Content-Type": "application/x-www-form-urlencoded",
-        },
-      }
-    );
-    return response.data.access_token;
-  },
-
-  // Search cities/airports by keyword
-  searchLocations: async (keyword: string) => {
     try {
-      const token = await locationService.getAccessToken();
-
-      const response = await axios.get(
-        "https://test.api.amadeus.com/v1/reference-data/locations",
-        {
-          headers: {
-            Authorization: `Bearer ${token}`,
-          },
-          params: {
-            subType: "CITY,AIRPORT",
-            keyword,
-            "page[limit]": 10,
-            sort: "analytics.travelers.score",
-            view: "FULL",
-          },
-        }
-      );
-
-      return response.data.data || [];
-    } catch (error: any) {
-      console.error(
-        "Location search error:",
-        error.response?.data || error.message
-      );
+      return await hotelApi.searchLocations(query);
+    } catch (error) {
+      console.error("Location search error:", error);
       return [];
     }
   },
 
-  // Get city code from city name (with fallback to major cities)
-  getCityCode: async (cityName: string): Promise<string> => {
+  // Get popular destinations
+  getPopularCities: (): PopularCity[] => [
+    { name: "Paris", code: "PAR", country: "FR" },
+    { name: "New York", code: "NYC", country: "US" },
+    { name: "London", code: "LON", country: "GB" },
+    { name: "Tokyo", code: "TYO", country: "JP" },
+    { name: "Dubai", code: "DXB", country: "AE" },
+    { name: "Singapore", code: "SIN", country: "SG" },
+    { name: "Bangkok", code: "BKK", country: "TH" },
+    { name: "Rome", code: "ROM", country: "IT" },
+    { name: "Sydney", code: "SYD", country: "AU" },
+    { name: "Los Angeles", code: "LAX", country: "US" },
+  ],
+
+  // Extract city code from location
+  getCityCode: async (locationName: string): Promise<string | null> => {
     try {
-      // First try Amadeus API
-      const locations = await locationService.searchLocations(cityName);
+      const locations = await hotelApi.searchLocations(locationName, "CITY");
 
       if (locations.length > 0) {
-        // Find a city location (not airport)
-        const city = locations.find(
-          (loc: any) =>
-            loc.subType === "CITY" ||
-            (loc.iataCode &&
-              loc.address.cityName?.toLowerCase() === cityName.toLowerCase())
-        );
-
-        if (city) {
-          return city.iataCode || city.address.cityCode;
-        }
-
-        // Fallback to first location's IATA code
-        return locations[0].iataCode;
+        // Return IATA code or use city name as fallback
+        return locations[0].iataCode || locations[0].address?.cityCode || null;
       }
 
-      // Fallback to hardcoded mapping for common cities
-      return getCityCodeFallback(cityName);
+      // Try airport search as fallback
+      const airports = await hotelApi.searchLocations(locationName, "AIRPORT");
+      if (airports.length > 0) {
+        return airports[0].iataCode || null;
+      }
+
+      return null;
     } catch (error) {
-      console.error("Failed to get city code:", error);
-      return getCityCodeFallback(cityName);
+      console.error("Get city code error:", error);
+      return null;
     }
   },
-};
-
-// Fallback mapping for common cities
-const getCityCodeFallback = (cityName: string): string => {
-  const cityMap: Record<string, string> = {
-    // United States
-    "new york": "NYC",
-    nyc: "NYC",
-    "new york city": "NYC",
-    "los angeles": "LAX",
-    la: "LAX",
-    chicago: "CHI",
-    miami: "MIA",
-    "las vegas": "LAS",
-    "san francisco": "SFO",
-    "san francisco bay area": "SFO",
-    orlando: "MCO",
-    seattle: "SEA",
-    boston: "BOS",
-    "washington dc": "WAS",
-    washington: "WAS",
-    atlanta: "ATL",
-    dallas: "DFW",
-    houston: "IAH",
-    phoenix: "PHX",
-    denver: "DEN",
-
-    // Europe
-    london: "LON",
-    paris: "PAR",
-    rome: "ROM",
-    barcelona: "BCN",
-    madrid: "MAD",
-    amsterdam: "AMS",
-    berlin: "BER",
-    frankfurt: "FRA",
-    munich: "MUC",
-    zurich: "ZRH",
-    vienna: "VIE",
-    prague: "PRG",
-    dublin: "DUB",
-    brussels: "BRU",
-    lisbon: "LIS",
-    athens: "ATH",
-
-    // Asia
-    tokyo: "TYO",
-    beijing: "BJS",
-    shanghai: "SHA",
-    "hong kong": "HKG",
-    singapore: "SIN",
-    bangkok: "BKK",
-    seoul: "SEL",
-    taipei: "TPE",
-    mumbai: "BOM",
-    delhi: "DEL",
-    dubai: "DXB",
-    "abu dhabi": "AUH",
-    istanbul: "IST",
-
-    // Australia
-    sydney: "SYD",
-    melbourne: "MEL",
-    brisbane: "BNE",
-    perth: "PER",
-
-    // Canada
-    toronto: "YYZ",
-    vancouver: "YVR",
-    montreal: "YUL",
-    calgary: "YYC",
-  };
-
-  const normalizedCity = cityName.toLowerCase().trim();
-  return cityMap[normalizedCity] || "";
 };

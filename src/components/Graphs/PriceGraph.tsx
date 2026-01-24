@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useRef } from "react";
+import React, { useEffect, useState, useRef, useCallback } from "react";
 import {
   LineChart,
   Line,
@@ -24,9 +24,19 @@ import {
   BarChart3,
   RefreshCw,
   Clock,
-  Zap,
 } from "lucide-react";
 import { PricePoint } from "@/types";
+
+// Define proper types for the CustomTooltip props
+interface CustomTooltipProps {
+  active?: boolean;
+  payload?: Array<{
+    value: number;
+    dataKey: string;
+    payload: PricePoint & { low: number; high: number };
+  }>;
+  label?: string;
+}
 
 export const PriceGraph: React.FC = () => {
   const { flights, filters, isLoading } = useFlightStore();
@@ -44,123 +54,123 @@ export const PriceGraph: React.FC = () => {
   const [isChartLoading, setIsChartLoading] = useState(false);
   const [isLiveMode, setIsLiveMode] = useState(true);
   const [lastUpdateTime, setLastUpdateTime] = useState<Date>(new Date());
-  const [updateCount, setUpdateCount] = useState(0);
 
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
-  // Generate enhanced price data with real-time updates
-  const generateEnhancedPriceData = (
-    days: number = 7,
-    isRealTimeUpdate: boolean = false
-  ) => {
-    if (flights.length === 0) return [];
+  // Generate enhanced price data with real-time updates - memoized with useCallback
+  const generateEnhancedPriceData = useCallback(
+    (days: number = 7, isRealTimeUpdate: boolean = false) => {
+      if (flights.length === 0) return [];
 
-    // Filter flights based on current filters
-    const filteredFlights = flights.filter((flight) => {
-      const matchesPrice =
-        flight.price.amount >= filters.minPrice &&
-        flight.price.amount <= filters.maxPrice;
-      const matchesStops = filters.stops.includes(flight.stops);
-      const matchesAirline =
-        filters.airlines.length === 0 ||
-        flight.segments.some((segment) =>
-          filters.airlines.includes(segment.airline.name)
-        );
-      return matchesPrice && matchesStops && matchesAirline;
-    });
+      // Filter flights based on current filters
+      const filteredFlights = flights.filter((flight) => {
+        const matchesPrice =
+          flight.price.amount >= filters.minPrice &&
+          flight.price.amount <= filters.maxPrice;
+        const matchesStops = filters.stops.includes(flight.stops);
+        const matchesAirline =
+          filters.airlines.length === 0 ||
+          flight.segments.some((segment) =>
+            filters.airlines.includes(segment.airline.name)
+          );
+        return matchesPrice && matchesStops && matchesAirline;
+      });
 
-    if (filteredFlights.length === 0) return [];
+      if (filteredFlights.length === 0) return [];
 
-    const priceHistory: Array<PricePoint & { low: number; high: number }> = [];
-    const baseDate = new Date();
+      const priceHistory: Array<PricePoint & { low: number; high: number }> =
+        [];
+      const baseDate = new Date();
 
-    // Real-time factor for current date
-    const currentTime = new Date();
-    const timeFactor =
-      (currentTime.getHours() * 60 + currentTime.getMinutes()) / 1440; // 0 to 1 based on time of day
-    const realTimeMultiplier = 1 + Math.sin(timeFactor * Math.PI * 2) * 0.1; // Slight variation based on time
+      // Real-time factor for current date
+      const currentTime = new Date();
+      const timeFactor =
+        (currentTime.getHours() * 60 + currentTime.getMinutes()) / 1440; // 0 to 1 based on time of day
+      const realTimeMultiplier = 1 + Math.sin(timeFactor * Math.PI * 2) * 0.1; // Slight variation based on time
 
-    for (let i = days - 1; i >= 0; i--) {
-      const date = new Date(baseDate);
-      date.setDate(date.getDate() - i);
-      const dateStr = date.toISOString().split("T")[0];
-      const isToday = date.toDateString() === baseDate.toDateString();
+      for (let i = days - 1; i >= 0; i--) {
+        const date = new Date(baseDate);
+        date.setDate(date.getDate() - i);
+        const dateStr = date.toISOString().split("T")[0];
+        const isToday = date.toDateString() === baseDate.toDateString();
 
-      // Get actual price history if available
-      const pricesOnDate = filteredFlights
-        .flatMap((f) => f.priceHistory || [])
-        .filter((p) => p.date === dateStr)
-        .map((p) => p.price);
+        // Get actual price history if available
+        const pricesOnDate = filteredFlights
+          .flatMap((f) => f.priceHistory || [])
+          .filter((p) => p.date === dateStr)
+          .map((p) => p.price);
 
-      if (pricesOnDate.length > 0) {
-        let avgPrice =
-          pricesOnDate.reduce((a, b) => a + b, 0) / pricesOnDate.length;
+        if (pricesOnDate.length > 0) {
+          let avgPrice =
+            pricesOnDate.reduce((a, b) => a + b, 0) / pricesOnDate.length;
 
-        // Apply real-time adjustments for today's date
-        if (isToday && isRealTimeUpdate) {
-          // Add some market fluctuation for real-time updates
-          const marketFluctuation = 1 + (Math.random() - 0.5) * 0.1;
-          avgPrice = avgPrice * marketFluctuation * realTimeMultiplier;
+          // Apply real-time adjustments for today's date
+          if (isToday && isRealTimeUpdate) {
+            // Add some market fluctuation for real-time updates
+            const marketFluctuation = 1 + (Math.random() - 0.5) * 0.1;
+            avgPrice = avgPrice * marketFluctuation * realTimeMultiplier;
+          }
+
+          const lowPrice = Math.min(...pricesOnDate) * 0.9;
+          const highPrice = Math.max(...pricesOnDate) * 1.1;
+
+          priceHistory.push({
+            date: dateStr,
+            price: Math.round(avgPrice),
+            low: Math.round(lowPrice),
+            high: Math.round(highPrice),
+          });
+        } else {
+          // Generate realistic price data
+          const basePrice =
+            filteredFlights.reduce((sum, f) => sum + f.price.amount, 0) /
+            filteredFlights.length;
+
+          const dayMultiplier = 1 + Math.sin(i * 0.5) * 0.2;
+          const randomMultiplier = 1 + (Math.random() - 0.5) * 0.15;
+
+          let price = basePrice * dayMultiplier * randomMultiplier;
+
+          // Apply real-time adjustments for today's date
+          if (isToday && isRealTimeUpdate) {
+            price =
+              price * realTimeMultiplier * (1 + (Math.random() - 0.5) * 0.08);
+          }
+
+          priceHistory.push({
+            date: dateStr,
+            price: Math.round(price),
+            low: Math.round(price * 0.85),
+            high: Math.round(price * 1.15),
+          });
         }
-
-        const lowPrice = Math.min(...pricesOnDate) * 0.9;
-        const highPrice = Math.max(...pricesOnDate) * 1.1;
-
-        priceHistory.push({
-          date: dateStr,
-          price: Math.round(avgPrice),
-          low: Math.round(lowPrice),
-          high: Math.round(highPrice),
-        });
-      } else {
-        // Generate realistic price data
-        const basePrice =
-          filteredFlights.reduce((sum, f) => sum + f.price.amount, 0) /
-          filteredFlights.length;
-
-        const dayMultiplier = 1 + Math.sin(i * 0.5) * 0.2;
-        const randomMultiplier = 1 + (Math.random() - 0.5) * 0.15;
-
-        let price = basePrice * dayMultiplier * randomMultiplier;
-
-        // Apply real-time adjustments for today's date
-        if (isToday && isRealTimeUpdate) {
-          price =
-            price * realTimeMultiplier * (1 + (Math.random() - 0.5) * 0.08);
-        }
-
-        priceHistory.push({
-          date: dateStr,
-          price: Math.round(price),
-          low: Math.round(price * 0.85),
-          high: Math.round(price * 1.15),
-        });
       }
-    }
 
-    // Calculate statistics
-    const prices = priceHistory.map((d) => d.price);
-    setPriceRange({
-      min: Math.min(...prices),
-      max: Math.max(...prices),
-    });
-    setAveragePrice(prices.reduce((a, b) => a + b, 0) / prices.length);
+      // Calculate statistics
+      const prices = priceHistory.map((d) => d.price);
+      setPriceRange({
+        min: Math.min(...prices),
+        max: Math.max(...prices),
+      });
+      setAveragePrice(prices.reduce((a, b) => a + b, 0) / prices.length);
 
-    // Calculate trend with real-time sensitivity
-    if (priceHistory.length >= 2) {
-      // Focus on recent data for trend calculation
-      const recentData = priceHistory.slice(-3);
-      const first = recentData[0].price;
-      const last = recentData[recentData.length - 1].price;
-      const percentageChange = ((last - first) / first) * 100;
+      // Calculate trend with real-time sensitivity
+      if (priceHistory.length >= 2) {
+        // Focus on recent data for trend calculation
+        const recentData = priceHistory.slice(-3);
+        const first = recentData[0].price;
+        const last = recentData[recentData.length - 1].price;
+        const percentageChange = ((last - first) / first) * 100;
 
-      if (percentageChange > 2.5) setTrend("up");
-      else if (percentageChange < -2.5) setTrend("down");
-      else setTrend("stable");
-    }
+        if (percentageChange > 2.5) setTrend("up");
+        else if (percentageChange < -2.5) setTrend("down");
+        else setTrend("stable");
+      }
 
-    return priceHistory;
-  };
+      return priceHistory;
+    },
+    [flights, filters]
+  );
 
   // Initial load and when dependencies change
   useEffect(() => {
@@ -181,7 +191,8 @@ export const PriceGraph: React.FC = () => {
     };
 
     loadChartData();
-  }, [flights, filters, isLoading, timeRange]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [flights, filters, isLoading, timeRange]); // Remove generateEnhancedPriceData from deps
 
   // Real-time updates
   useEffect(() => {
@@ -194,7 +205,6 @@ export const PriceGraph: React.FC = () => {
 
     // Set up real-time updates every 30 seconds
     intervalRef.current = setInterval(() => {
-      setUpdateCount((prev) => prev + 1);
       const updatedData = generateEnhancedPriceData(timeRange, true);
       setPriceData(updatedData);
       setLastUpdateTime(new Date());
@@ -206,17 +216,18 @@ export const PriceGraph: React.FC = () => {
         clearInterval(intervalRef.current);
       }
     };
-  }, [isLiveMode, isLoading, isChartLoading, timeRange, flights, filters]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isLiveMode, isLoading, isChartLoading, timeRange]); // Remove unnecessary dependencies
 
   // Format time since last update
-  const getTimeSinceUpdate = () => {
+  const getTimeSinceUpdate = useCallback(() => {
     const now = new Date();
     const diff = Math.floor((now.getTime() - lastUpdateTime.getTime()) / 1000);
 
     if (diff < 60) return `${diff} seconds ago`;
     if (diff < 3600) return `${Math.floor(diff / 60)} minutes ago`;
     return `${Math.floor(diff / 3600)} hours ago`;
-  };
+  }, [lastUpdateTime]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-US", {
@@ -226,69 +237,68 @@ export const PriceGraph: React.FC = () => {
     }).format(amount);
   };
 
-  const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
-    if (timeRange <= 7) {
+  const formatDate = useCallback(
+    (dateStr: string) => {
+      const date = new Date(dateStr);
+      if (timeRange <= 7) {
+        return date.toLocaleDateString("en-US", {
+          weekday: "short",
+        });
+      }
       return date.toLocaleDateString("en-US", {
-        weekday: "short",
+        month: "short",
+        day: "numeric",
       });
-    }
-    return date.toLocaleDateString("en-US", {
-      month: "short",
-      day: "numeric",
-    });
-  };
+    },
+    [timeRange]
+  );
 
-  const CustomTooltip = ({ active, payload, label }: any) => {
-    if (active && payload && payload.length) {
-      const date = new Date(label);
-      const isToday = date.toDateString() === new Date().toDateString();
+  // Fixed CustomTooltip component with proper typing
+  const CustomTooltip: React.FC<CustomTooltipProps> = ({
+    active,
+    payload,
+    label,
+  }) => {
+    if (!active || !payload || !payload.length || !label) return null;
 
-      return (
-        <div className="bg-white p-4 border border-gray-200 rounded-lg shadow-xl">
-          <div className="flex items-center justify-between mb-2">
-            <p className="text-sm font-semibold text-gray-900">
-              {date.toLocaleDateString("en-US", {
-                weekday: "long",
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              })}
-            </p>
-            {isToday && isLiveMode && (
-              <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded flex items-center gap-1">
-                <div className="h-1.5 w-1.5 bg-green-500 rounded-full animate-pulse"></div>
-                Live
-              </span>
-            )}
+    const date = new Date(label);
+    const isToday = date.toDateString() === new Date().toDateString();
+
+    return (
+      <div className="bg-white p-4 border border-gray-200 rounded-lg shadow-xl">
+        <div className="flex items-center justify-between mb-2">
+          <p className="text-sm font-semibold text-gray-900">
+            {date.toLocaleDateString("en-US", {
+              weekday: "long",
+              year: "numeric",
+              month: "long",
+              day: "numeric",
+            })}
+          </p>
+          {isToday && isLiveMode && (
+            <span className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded flex items-center gap-1">
+              <div className="h-1.5 w-1.5 bg-green-500 rounded-full animate-pulse"></div>
+              Live
+            </span>
+          )}
+        </div>
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-gray-600">Average Price:</span>
+            <span className="text-lg font-bold text-blue-600">
+              {formatCurrency(payload[0]?.value || 0)}
+            </span>
           </div>
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-600">Average Price:</span>
-              <span className="text-lg font-bold text-blue-600">
-                {formatCurrency(payload[0]?.value || 0)}
-              </span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="text-sm text-gray-600">Price Range:</span>
-              <span className="text-sm font-medium text-gray-700">
-                {formatCurrency(payload[1]?.value || 0)} -{" "}
-                {formatCurrency(payload[2]?.value || 0)}
-              </span>
-            </div>
-            {isToday && isLiveMode && (
-              <div className="pt-2 border-t border-gray-100">
-                <div className="flex items-center gap-1 text-xs text-gray-500">
-                  <RefreshCw className="h-3 w-3" />
-                  <span>Updating in real-time</span>
-                </div>
-              </div>
-            )}
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-gray-600">Price Range:</span>
+            <span className="text-sm font-medium text-gray-700">
+              {formatCurrency(payload[1]?.value || 0)} -{" "}
+              {formatCurrency(payload[2]?.value || 0)}
+            </span>
           </div>
         </div>
-      );
-    }
-    return null;
+      </div>
+    );
   };
 
   // Manual refresh function
@@ -399,11 +409,7 @@ export const PriceGraph: React.FC = () => {
           <div>
             <div className="flex items-center gap-2 mb-2">
               <div className="h-10 w-10 bg-blue-50 rounded-lg flex items-center justify-center">
-                {isLiveMode ? (
-                  <TrendingUp className="h-5 w-5 text-blue-600" />
-                ) : (
-                  <TrendingUp className="h-5 w-5 text-blue-600" />
-                )}
+                <TrendingUp className="h-5 w-5 text-blue-600" />
               </div>
               <div>
                 <div className="flex items-center gap-2">
@@ -474,7 +480,7 @@ export const PriceGraph: React.FC = () => {
         <div className="flex flex-wrap items-center justify-between gap-4 mt-6">
           {/* Time Range Selector */}
           <div className="flex items-center gap-2">
-            <span className="text-sm text-gray-600">Time Range:</span>
+            <span className="text-sm text-gray-600">Date Range:</span>
             <div className="flex bg-gray-50 rounded-lg p-1">
               {[7, 14, 30].map((days) => (
                 <button

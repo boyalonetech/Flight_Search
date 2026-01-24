@@ -4,7 +4,6 @@ import { motion, AnimatePresence } from "framer-motion";
 import {
   X,
   CreditCard,
-  User,
   Lock,
   CheckCircle,
   Loader,
@@ -141,7 +140,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden"
+              className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden z-[60]"
             >
               {bookingComplete ? (
                 <div className="p-8 text-center">

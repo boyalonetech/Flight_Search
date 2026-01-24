@@ -1,14 +1,13 @@
 import React, { useState } from "react";
 import {
-  Plane,
-  Menu,
   X,
-  Search,
   User,
   Bell,
   BookOpen,
   Sparkles,
   ChevronRight,
+  Hotel,
+  HomeIcon,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useBookingStore } from "../../store/bookingStore";
@@ -19,16 +18,16 @@ export const Header: React.FC = () => {
   const [activeNav, setActiveNav] = useState("flights");
 
   const navItems = [
-    { id: "flights", label: "Flights", icon: Plane },
-    { id: "explore", label: "Explore", icon: Search },
-    { id: "deals", label: "Deals", icon: Bell },
+    { id: "/#home", label: "Home", icon: HomeIcon },
+    { id: "/hotels", label: "Hotels", icon: Hotel },
+    { id: "/#deals", label: "Deals", icon: Bell },
   ];
 
   const { bookings } = useBookingStore();
 
   return (
-    <header className="fixed md:fixed top-4 mb-4 z-50 w-full">
-      <div className="mx-6 px-4 lg:px-6 border-t border-gray-300/50 backdrop-blur-2xl bg-white/80 shadow-md rounded-3xl">
+    <header className="fixed md:fixed top-4 mb-4 z-20 w-full">
+      <div className="mx-6 px-4 lg:px-6 border-t border-gray-300/50 backdrop-blur-2xl bg-white shadow-md rounded-3xl">
         {/* Desktop Navigation */}
         <nav className="hidden lg:flex items-center justify-between h-20">
           {/* LEFT - Logo */}
@@ -47,10 +46,10 @@ export const Header: React.FC = () => {
           {/* CENTER - Navigation */}
           <div className="absolute left-1/2 transform -translate-x-1/2">
             <div className="overflow-hidden flex justify-center gap-2 py-3 px-6">
-              {navItems.map((item, index) => (
+              {navItems.map((item) => (
                 <Link
                   key={item.id}
-                  to={item.id === "flights" ? "/" : `#${item.id}`}
+                  to={item.id === "flights" ? "/" : `${item.id}`}
                   onClick={() => setActiveNav(item.id)}
                   className="relative px-6 py-2 rounded-2xl border-[0.1px] border-black/30 font-bold clip-down-inner overflow-hidden group"
                 >
@@ -229,10 +228,10 @@ export const Header: React.FC = () => {
                 {/* Navigation Items with modern hover */}
                 <div className="space-y-2 mb-6">
                   {navItems.map((item) => (
-                    <button
+                    <Link
+                      to={item.id}
                       key={item.id}
                       onClick={() => {
-                        setActiveNav(item.id);
                         setMobileMenuOpen(false);
                       }}
                       className="relative w-full flex items-center gap-3 px-4 py-3 rounded-xl font-medium text-gray-700 hover:bg-gradient-to-r hover:from-blue-50 hover:to-blue-100 hover:text-blue-700 transition-all group overflow-hidden"
@@ -264,7 +263,7 @@ export const Header: React.FC = () => {
                         whileHover={{ scaleX: 1 }}
                         transition={{ duration: 0.3 }}
                       />
-                    </button>
+                    </Link>
                   ))}
                 </div>
 

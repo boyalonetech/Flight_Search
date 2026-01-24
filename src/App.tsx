@@ -41,11 +41,15 @@ function App() {
         console.log(`✅ Loaded ${sampleFlights.length} sample flights`);
         setFlights(sampleFlights);
         setError(null);
-      } catch (err: any) {
+      } catch (err) {
         console.error("❌ Initialization error:", err);
 
+        // Type-safe error handling
+        const errorMessage =
+          err instanceof Error ? err.message : "An unknown error occurred";
+
         // Set a user-friendly error
-        if (err.message.includes("Could not connect")) {
+        if (errorMessage.includes("Could not connect")) {
           setError(
             "Unable to connect to flight search service. Please check your internet connection."
           );
@@ -72,7 +76,7 @@ function App() {
   return (
     <>
       <Header />
-      <Layout />;
+      <Layout />
     </>
   );
 }

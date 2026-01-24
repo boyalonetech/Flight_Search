@@ -172,7 +172,6 @@ const LocationBottomSheet = React.memo(
     type,
     onClose,
     searchParams,
-    setSearchParams,
     originSuggestions,
     destinationSuggestions,
     fetchingOrigin,

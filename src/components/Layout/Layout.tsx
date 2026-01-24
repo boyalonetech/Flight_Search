@@ -4,7 +4,6 @@ import { FlightResults } from "../Results/FlightResults";
 import { PriceGraph } from "../Graphs/PriceGraph";
 import { FlightFilters } from "../Filters/FlightFilters";
 import { useFlightStore } from "../../store/flightStore";
-import { Plane, Shield, Clock, TrendingUp } from "lucide-react";
 import { FlightSearchLg } from "../Search/FlightSearchLg";
 import { BookingModal } from "../Modals/BookingModal";
 import { FlightOffer } from "@/types";
@@ -19,7 +18,6 @@ export const Layout: React.FC = () => {
     null
   );
   const [showBookingModal, setShowBookingModal] = useState(false);
-  const [showDetailsModal, setShowDetailsModal] = useState(false);
 
   const { hash } = useLocation();
 
@@ -35,9 +33,14 @@ export const Layout: React.FC = () => {
     setShowBookingModal(true);
   };
 
+  // Remove or keep this function if you plan to implement details modal later
   const handleViewDetails = (flight: FlightOffer) => {
     setSelectedFlight(flight);
-    setShowDetailsModal(true);
+    // If you add a details modal later, uncomment this:
+    // setShowDetailsModal(true);
+
+    // For now, just show the booking modal
+    setShowBookingModal(true);
   };
 
   const handleBookingComplete = () => {
@@ -70,7 +73,7 @@ export const Layout: React.FC = () => {
 
       {/* Main Content */}
       <main
-        className=" md:px-4 py-6 md:py-8 md:mt-14 md:mt-18 relative z-30"
+        className=" md:px-4 py-6 md:py-8 md:mt-14 md:mt-18 relative z-10"
         id="results"
       >
         <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
@@ -135,10 +138,12 @@ export const Layout: React.FC = () => {
                       </div>
                     </div>
                   ) : (
-                    <FlightResults
-                      onSelectFlight={handleSelectFlight}
-                      onViewDetails={handleViewDetails}
-                    />
+                    <div className="z-50">
+                      <FlightResults
+                        onSelectFlight={handleSelectFlight}
+                        onViewDetails={handleViewDetails}
+                      />
+                    </div>
                   )}
                 </div>
               </div>

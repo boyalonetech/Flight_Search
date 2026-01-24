@@ -11,8 +11,8 @@ createRoot(document.getElementById("root")!).render(
     <BrowserRouter>
       <Routes>
         <Route path="/" element={<App />} />
-        <Route path="/Bookings" element={<BookingsPage />} />
-        <Route path="/Hotels" element={<Hotels />} />
+        <Route path="/bookings" element={<BookingsPage />} />
+        <Route path="/hotels" element={<Hotels />} />
       </Routes>
     </BrowserRouter>
   </StrictMode>

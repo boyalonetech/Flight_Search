@@ -4,7 +4,6 @@ import { FlightOffer } from "@/types";
 import {
   X,
   Clock,
-  MapPin,
   Plane,
   Luggage,
   Shield,
@@ -71,7 +70,7 @@ export const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={onClose}
-            className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4"
+            className="fixed inset-0 bg-black/50 z-[60] flex items-center justify-center p-4"
           >
             {/* Modal */}
             <motion.div
@@ -80,7 +79,7 @@ export const FlightDetailsModal: React.FC<FlightDetailsModalProps> = ({
               exit={{ opacity: 0, scale: 0.95, y: 20 }}
               transition={{ type: "spring", damping: 25 }}
               onClick={(e) => e.stopPropagation()}
-              className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden"
+              className="bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[90vh] overflow-hidden z-[60] "
             >
               {/* Header */}
               <div className="sticky top-0 z-10 bg-white border-b border-border px-6 py-4">

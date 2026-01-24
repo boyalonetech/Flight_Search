@@ -1,6 +1,6 @@
-// components/HotelResults.tsx
 import React from "react";
 import { useHotelStore } from "../../store/hotelStore";
+import { useFlightStore } from "../../store/flightStore";
 import {
   Star,
   MapPin,
@@ -12,11 +12,17 @@ import {
   Tv,
   Wind,
   ChevronRight,
+  Plane,
+  Building2,
+  Calendar,
 } from "lucide-react";
 
 export const HotelResults: React.FC = () => {
   const { filteredHotels, hotels, isLoading, error, filters, setFilters } =
     useHotelStore();
+
+  const { destinationCityCode, searchParams: flightSearchParams } =
+    useFlightStore();
 
   const displayHotels = filteredHotels.length > 0 ? filteredHotels : hotels;
 
@@ -49,20 +55,76 @@ export const HotelResults: React.FC = () => {
     );
   }
 
-  if (displayHotels.length === 0) {
+  if (displayHotels.length === 0 && hotels.length === 0) {
     return (
       <div className="text-center py-12">
-        <MapPin className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-        <h3 className="text-lg font-semibold text-gray-900 mb-2">
-          No hotels found
-        </h3>
-        <p className="text-gray-600">Try adjusting your search criteria</p>
+        <div className="max-w-md mx-auto">
+          <Building2 className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+          <h3 className="text-lg font-semibold text-gray-900 mb-2">
+            No hotels found
+          </h3>
+          <p className="text-gray-600 mb-6">
+            Search for hotels at your destination to see available options.
+          </p>
+
+          {/* Flight destination info */}
+          {destinationCityCode && (
+            <div className="bg-blue-50 rounded-xl p-4 border border-blue-200">
+              <div className="flex items-center gap-3">
+                <Plane className="h-5 w-5 text-blue-600" />
+                <div className="text-left">
+                  <div className="font-medium text-gray-900">
+                    Flying to {destinationCityCode}?
+                  </div>
+                  <div className="text-sm text-gray-600 mt-1">
+                    Search for hotels at your flight destination
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     );
   }
 
   return (
     <div className="space-y-6">
+      {/* Header with flight info */}
+      {destinationCityCode && (
+        <div className="bg-gradient-to-r from-blue-50 to-blue-100 rounded-2xl border border-blue-200 p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 bg-blue-600 rounded-xl flex items-center justify-center">
+                <Plane className="h-5 w-5 text-white" />
+              </div>
+              <div>
+                <div className="font-semibold text-gray-900">
+                  Hotels near your flight destination
+                </div>
+                <div className="text-sm text-gray-600 flex items-center gap-2">
+                  <span>Destination: {destinationCityCode}</span>
+                  {flightSearchParams.departureDate && (
+                    <>
+                      <span>•</span>
+                      <span className="flex items-center gap-1">
+                        <Calendar className="h-3 w-3" />
+                        {new Date(
+                          flightSearchParams.departureDate
+                        ).toLocaleDateString()}
+                      </span>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+            <div className="text-sm font-medium text-blue-700">
+              {displayHotels.length} hotels found
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Filters */}
       <div className="bg-white rounded-xl border border-gray-200 p-4">
         <div className="flex items-center justify-between mb-4">
@@ -181,7 +243,7 @@ const HotelCard: React.FC<{ hotel: any }> = ({ hotel }) => {
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center text-gray-400">
-            <MapPin className="h-12 w-12" />
+            <Building2 className="h-12 w-12" />
           </div>
         )}
 
