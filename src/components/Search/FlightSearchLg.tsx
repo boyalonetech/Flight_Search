@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from "react";
-import { useFlightStore } from "../store/flightStore";
-import { flightApi } from "../services/flightApi";
+import { useFlightStore } from "../../store/flightStore";
+import { flightApi } from "../../services/flightApi";
 import {
   Search,
   Users,
@@ -636,8 +636,8 @@ export const FlightSearchLg: React.FC = () => {
           <div>
             <label className="block text-sm font-semibold text-gray-800 mb-2">
               <div className="flex items-center gap-2">
-                <div className="h-8 w-8 bg-purple-100 rounded-lg flex items-center justify-center">
-                  <Calendar className="h-4 w-4 text-purple-600" />
+                <div className="h-8 w-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                  <Calendar className="h-4 w-4 text-blue-600" />
                 </div>
                 <span>Departure Date</span>
               </div>
@@ -653,7 +653,7 @@ export const FlightSearchLg: React.FC = () => {
                   setSearchParams({ departureDate: e.target.value })
                 }
                 min={new Date().toISOString().split("T")[0]}
-                className="w-full pl-12 pr-4 py-4 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-purple-500 focus:ring-2 focus:ring-purple-100 text-lg"
+                className="w-full pl-12 pr-4 py-4 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-lg"
               />
             </div>
           </div>
@@ -663,8 +663,8 @@ export const FlightSearchLg: React.FC = () => {
             <div>
               <label className="block text-sm font-semibold text-gray-800 mb-2">
                 <div className="flex items-center gap-2">
-                  <div className="h-8 w-8 bg-orange-100 rounded-lg flex items-center justify-center">
-                    <Calendar className="h-4 w-4 text-orange-600" />
+                  <div className="h-8 w-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                    <Calendar className="h-4 w-4 text-blue-600" />
                   </div>
                   <span>Return Date</span>
                 </div>
@@ -680,7 +680,7 @@ export const FlightSearchLg: React.FC = () => {
                     setSearchParams({ returnDate: e.target.value })
                   }
                   min={searchParams.departureDate}
-                  className="w-full pl-12 pr-4 py-4 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-orange-500 focus:ring-2 focus:ring-orange-100 text-lg"
+                  className="w-full pl-12 pr-4 py-4 border-2 border-gray-200 rounded-xl focus:outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-100 text-lg"
                 />
               </div>
             </div>
@@ -690,15 +690,15 @@ export const FlightSearchLg: React.FC = () => {
           <div className="relative" ref={passengerRef}>
             <label className="block text-sm font-semibold text-gray-800 mb-2">
               <div className="flex items-center gap-2">
-                <div className="h-8 w-8 bg-pink-100 rounded-lg flex items-center justify-center">
-                  <Users className="h-4 w-4 text-pink-600" />
+                <div className="h-8 w-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                  <Users className="h-4 w-4 text-blue-600" />
                 </div>
                 <span>Passengers</span>
               </div>
             </label>
             <button
               onClick={() => setShowPassengers(!showPassengers)}
-              className="w-full flex items-center justify-between px-4 py-4 border-2 border-gray-200 rounded-xl hover:bg-gray-50 transition-colors"
+              className="w-full flex items-center justify-between px-4 py-2 border-2 border-gray-200 rounded-xl hover:bg-gray-50 transition-colors"
             >
               <div className="flex items-center space-x-3">
                 <Users className="h-5 w-5 text-gray-400" />

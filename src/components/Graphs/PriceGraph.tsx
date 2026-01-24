@@ -13,7 +13,7 @@ import {
   BarChart,
   Bar,
 } from "recharts";
-import { useFlightStore } from "../store/flightStore";
+import { useFlightStore } from "../../store/flightStore";
 import {
   TrendingUp,
   TrendingDown,

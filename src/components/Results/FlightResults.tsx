@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { useFlightStore } from "../store/flightStore";
+import { useFlightStore } from "../../store/flightStore";
 import { FlightOffer } from "@/types";
 import {
   Clock,
@@ -11,7 +11,7 @@ import {
   Filter,
 } from "lucide-react";
 import { motion } from "framer-motion";
-import { FlightDetailsModal } from "./FlightModal";
+import { FlightDetailsModal } from "../Modals/FlightModal";
 
 // Define props interface
 interface FlightResultsProps {

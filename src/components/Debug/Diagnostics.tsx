@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from "react";
-import { flightApi } from "../services/flightApi";
+import { flightApi } from "../../services/flightApi";
 
 export const Diagnostics: React.FC = () => {
   const [envStatus, setEnvStatus] = useState<{

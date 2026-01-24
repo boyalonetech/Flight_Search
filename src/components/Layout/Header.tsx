@@ -11,7 +11,7 @@ import {
   ChevronRight,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
-import { useBookingStore } from "../store/bookingStore";
+import { useBookingStore } from "../../store/bookingStore";
 import { Link } from "react-router-dom";
 
 export const Header: React.FC = () => {

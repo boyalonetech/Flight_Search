@@ -1,5 +1,5 @@
 import React from "react";
-import { useFlightStore } from "../store/flightStore";
+import { useFlightStore } from "../../store/flightStore";
 import { Filter, X } from "lucide-react";
 
 export const FlightFilters: React.FC = () => {

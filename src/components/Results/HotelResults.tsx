@@ -1,0 +1,237 @@
+// components/HotelResults.tsx
+import React from "react";
+import { useHotelStore } from "../../store/hotelStore";
+import {
+  Star,
+  MapPin,
+  Wifi,
+  Car,
+  Coffee,
+  Dumbbell,
+  Thermometer,
+  Tv,
+  Wind,
+  ChevronRight,
+} from "lucide-react";
+
+export const HotelResults: React.FC = () => {
+  const { filteredHotels, hotels, isLoading, error, filters, setFilters } =
+    useHotelStore();
+
+  const displayHotels = filteredHotels.length > 0 ? filteredHotels : hotels;
+
+  const amenitiesIcons: Record<string, React.ReactNode> = {
+    WIFI: <Wifi className="h-4 w-4" />,
+    PARKING: <Car className="h-4 w-4" />,
+    BREAKFAST: <Coffee className="h-4 w-4" />,
+    GYM: <Dumbbell className="h-4 w-4" />,
+    POOL: <Thermometer className="h-4 w-4" />,
+    AC: <Wind className="h-4 w-4" />,
+    TV: <Tv className="h-4 w-4" />,
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-[400px]">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-green-600 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-gray-600">Searching for hotels...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className="bg-red-50 border border-red-200 rounded-xl p-6 text-center">
+        <p className="text-red-600 font-medium">{error}</p>
+      </div>
+    );
+  }
+
+  if (displayHotels.length === 0) {
+    return (
+      <div className="text-center py-12">
+        <MapPin className="h-16 w-16 text-gray-300 mx-auto mb-4" />
+        <h3 className="text-lg font-semibold text-gray-900 mb-2">
+          No hotels found
+        </h3>
+        <p className="text-gray-600">Try adjusting your search criteria</p>
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      {/* Filters */}
+      <div className="bg-white rounded-xl border border-gray-200 p-4">
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="font-semibold text-gray-900">Filters</h3>
+          <div className="text-sm text-gray-500">
+            {filteredHotels.length} of {hotels.length} hotels
+          </div>
+        </div>
+
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+          {/* Price Range */}
+          <div>
+            <label className="block text-sm text-gray-600 mb-2">
+              Price Range
+            </label>
+            <div className="flex items-center gap-2">
+              <span className="text-sm">${filters.priceRange.min}</span>
+              <input
+                type="range"
+                min="0"
+                max="1000"
+                step="50"
+                value={filters.priceRange.max}
+                onChange={(e) =>
+                  setFilters({
+                    priceRange: {
+                      ...filters.priceRange,
+                      max: parseInt(e.target.value),
+                    },
+                  })
+                }
+                className="flex-1"
+              />
+              <span className="text-sm">${filters.priceRange.max}</span>
+            </div>
+          </div>
+
+          {/* Rating */}
+          <div>
+            <label className="block text-sm text-gray-600 mb-2">
+              Minimum Rating
+            </label>
+            <div className="flex gap-1">
+              {[1, 2, 3, 4, 5].map((rating) => (
+                <button
+                  key={rating}
+                  onClick={() =>
+                    setFilters({
+                      rating: filters.rating === rating ? null : rating,
+                    })
+                  }
+                  className={`p-1 ${
+                    filters.rating === rating
+                      ? "text-yellow-500"
+                      : "text-gray-300"
+                  }`}
+                >
+                  <Star className="h-5 w-5 fill-current" />
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Amenities */}
+          <div>
+            <label className="block text-sm text-gray-600 mb-2">
+              Amenities
+            </label>
+            <div className="flex flex-wrap gap-2">
+              {Object.entries(amenitiesIcons).map(([amenity, icon]) => (
+                <button
+                  key={amenity}
+                  onClick={() => {
+                    const newAmenities = filters.amenities.includes(amenity)
+                      ? filters.amenities.filter((a) => a !== amenity)
+                      : [...filters.amenities, amenity];
+                    setFilters({ amenities: newAmenities });
+                  }}
+                  className={`p-2 rounded-lg ${
+                    filters.amenities.includes(amenity)
+                      ? "bg-green-100 text-green-700"
+                      : "bg-gray-100 text-gray-600"
+                  }`}
+                  title={amenity}
+                >
+                  {icon}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Hotel List */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+        {displayHotels.map((hotel) => (
+          <HotelCard key={hotel.hotel.hotelId} hotel={hotel} />
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const HotelCard: React.FC<{ hotel: any }> = ({ hotel }) => {
+  const mainOffer = hotel.offers[0];
+
+  return (
+    <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow">
+      {/* Hotel Image */}
+      <div className="h-48 bg-gray-200 relative">
+        {hotel.hotel.media?.[0]?.uri ? (
+          <img
+            src={hotel.hotel.media[0].uri}
+            alt={hotel.hotel.name}
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center text-gray-400">
+            <MapPin className="h-12 w-12" />
+          </div>
+        )}
+
+        {/* Rating Badge */}
+        {hotel.hotel.rating && (
+          <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-full flex items-center gap-1">
+            <Star className="h-3 w-3 text-yellow-500 fill-current" />
+            <span className="text-sm font-semibold">{hotel.hotel.rating}</span>
+          </div>
+        )}
+      </div>
+
+      {/* Hotel Info */}
+      <div className="p-4">
+        <h3 className="font-bold text-gray-900 text-lg mb-2">
+          {hotel.hotel.name}
+        </h3>
+
+        <div className="flex items-center text-gray-600 text-sm mb-3">
+          <MapPin className="h-4 w-4 mr-1" />
+          <span className="truncate">{hotel.hotel.address.lines[0]}</span>
+        </div>
+
+        {/* Amenities */}
+        <div className="flex flex-wrap gap-2 mb-4">
+          {hotel.hotel.amenities?.slice(0, 3).map((amenity: string) => (
+            <span
+              key={amenity}
+              className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded"
+            >
+              {amenity}
+            </span>
+          ))}
+        </div>
+
+        {/* Price & Book */}
+        <div className="flex items-center justify-between border-t border-gray-100 pt-4">
+          <div>
+            <div className="text-2xl font-bold text-gray-900">
+              ${parseFloat(mainOffer.price.total).toFixed(2)}
+            </div>
+            <div className="text-sm text-gray-500">per night</div>
+          </div>
+
+          <button className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors">
+            Book Now
+            <ChevronRight className="h-4 w-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+};
