@@ -93,7 +93,9 @@ export const FlightSearchLg: React.FC = () => {
   }, []);
 
   const handleSearch = async () => {
+    //move to the search screen
     window.location.href = "#results";
+
     if (!searchParams.origin || !searchParams.destination) {
       setError("Please enter origin and destination");
       return;

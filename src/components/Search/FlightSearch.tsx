@@ -1106,7 +1106,11 @@ export const FlightSearch: React.FC = React.memo(() => {
   }, [closeAllSheets]);
 
   const handleSearch = useCallback(async () => {
+
+    // Move to the search screen
     window.location.href = "#results";
+
+    
     if (!searchParams.origin || !searchParams.destination) {
       setError("Please enter origin and destination");
       return;

@@ -37,7 +37,7 @@ export const Header: React.FC = () => {
             className="flex items-center gap-3"
           >
             <Link to="/" className="relative group">
-              <div className="clip-right  px-6 pr-12 py-3 text-blue-600 font-extrabold text-2xl xl:text-3xl  ">
+              <div className="clip-right  px-6 pr-12 py-3 text-blue-600 font-extrabold text-2xl xl:text-3xl">
                 <h1 className="text-blue-700/90 head ">SkyFinder</h1>
               </div>
             </Link>
