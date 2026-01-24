@@ -16,46 +16,42 @@ import {
   Building2,
   Calendar,
 } from "lucide-react";
+import { HotelData } from "../../types/hotel";
 
-// Define proper types for the hotel data
-interface HotelMedia {
-  uri: string;
-  category: string;
-}
-
-interface HotelAddress {
-  lines: string[];
-  postalCode: string;
-  cityName: string;
-  countryCode: string;
-}
-
-interface HotelOffer {
+// Define interfaces that match your actual store data structure
+interface StoreHotelOffer {
   id: string;
-  price: {
-    currency: string;
-    total: string;
-    base: string;
-    taxes?: Array<{
-      code: string;
-      amount: string;
-      currency: string;
-    }>;
-  };
+  checkInDate: string;
+  checkOutDate: string;
   room: {
     type: string;
     typeEstimated: {
       category: string;
-      beds?: number;
-      bedType?: string;
+      beds: number;
+      bedType: string;
     };
-    description: {
-      text: string;
+  };
+  price: {
+    currency: string;
+    base: string;
+    total: string;
+    variations?: {
+      average: {
+        base: string;
+        total: string;
+      };
+      changes: Array<{
+        startDate: string;
+        endDate: string;
+        base: string;
+        total: string;
+      }>;
     };
   };
   policies: {
+    paymentType: string;
     cancellation: {
-      description: {
+      description?: {
         text: string;
       };
       type: string;
@@ -63,21 +59,9 @@ interface HotelOffer {
   };
 }
 
-interface HotelData {
-  hotelId: string;
-  name: string;
-  rating?: number;
-  media?: HotelMedia[];
-  address: HotelAddress;
-  amenities?: string[];
-  description?: {
-    text: string;
-  };
-}
-
-interface HotelResult {
+interface StoreHotelResult {
   hotel: HotelData;
-  offers: HotelOffer[];
+  offers: StoreHotelOffer[];
 }
 
 export const HotelResults: React.FC = () => {
@@ -213,6 +197,7 @@ export const HotelResults: React.FC = () => {
                 value={filters.priceRange.max}
                 onChange={(e) =>
                   setFilters({
+                    ...filters,
                     priceRange: {
                       ...filters.priceRange,
                       max: parseInt(e.target.value),
@@ -236,6 +221,7 @@ export const HotelResults: React.FC = () => {
                   key={rating}
                   onClick={() =>
                     setFilters({
+                      ...filters,
                       rating: filters.rating === rating ? null : rating,
                     })
                   }
@@ -262,9 +248,9 @@ export const HotelResults: React.FC = () => {
                   key={amenity}
                   onClick={() => {
                     const newAmenities = filters.amenities.includes(amenity)
-                      ? filters.amenities.filter((a) => a !== amenity)
+                      ? filters.amenities.filter((a: string) => a !== amenity)
                       : [...filters.amenities, amenity];
-                    setFilters({ amenities: newAmenities });
+                    setFilters({ ...filters, amenities: newAmenities });
                   }}
                   className={`p-2 rounded-lg ${
                     filters.amenities.includes(amenity)
@@ -284,15 +270,25 @@ export const HotelResults: React.FC = () => {
       {/* Hotel List */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
         {displayHotels.map((hotel) => (
-          <HotelCard key={hotel.hotel.hotelId} hotel={hotel} />
+          <HotelCard
+            key={hotel.hotel.hotelId}
+            hotel={hotel as unknown as StoreHotelResult}
+          />
         ))}
       </div>
     </div>
   );
 };
 
-const HotelCard: React.FC<{ hotel: HotelResult }> = ({ hotel }) => {
-  const mainOffer = hotel.offers[0];
+const HotelCard: React.FC<{ hotel: StoreHotelResult }> = ({ hotel }) => {
+  const mainOffer = hotel.offers?.[0];
+
+  // Convert rating to number if it's a string
+  const rating = hotel.hotel.rating
+    ? typeof hotel.hotel.rating === "string"
+      ? parseFloat(hotel.hotel.rating)
+      : hotel.hotel.rating
+    : undefined;
 
   return (
     <div className="bg-white rounded-2xl border border-gray-200 overflow-hidden hover:shadow-lg transition-shadow">
@@ -311,10 +307,10 @@ const HotelCard: React.FC<{ hotel: HotelResult }> = ({ hotel }) => {
         )}
 
         {/* Rating Badge */}
-        {hotel.hotel.rating && (
+        {rating && (
           <div className="absolute top-3 right-3 bg-white/90 backdrop-blur-sm px-2 py-1 rounded-full flex items-center gap-1">
             <Star className="h-3 w-3 text-yellow-500 fill-current" />
-            <span className="text-sm font-semibold">{hotel.hotel.rating}</span>
+            <span className="text-sm font-semibold">{rating.toFixed(1)}</span>
           </div>
         )}
       </div>
@@ -327,35 +323,68 @@ const HotelCard: React.FC<{ hotel: HotelResult }> = ({ hotel }) => {
 
         <div className="flex items-center text-gray-600 text-sm mb-3">
           <MapPin className="h-4 w-4 mr-1" />
-          <span className="truncate">{hotel.hotel.address.lines[0]}</span>
+          <span className="truncate">
+            {hotel.hotel.address?.lines?.[0] || "Address not available"}
+          </span>
         </div>
+
+        {/* Room Type */}
+        {mainOffer?.room?.typeEstimated?.category && (
+          <div className="mb-2">
+            <div className="text-sm font-medium text-gray-900">
+              {mainOffer.room.typeEstimated.category}
+            </div>
+            {(mainOffer.room.typeEstimated.beds ||
+              mainOffer.room.typeEstimated.bedType) && (
+              <div className="text-sm text-gray-600">
+                {mainOffer.room.typeEstimated.beds &&
+                  `${mainOffer.room.typeEstimated.beds} bed${
+                    mainOffer.room.typeEstimated.beds > 1 ? "s" : ""
+                  }`}
+                {mainOffer.room.typeEstimated.beds &&
+                  mainOffer.room.typeEstimated.bedType &&
+                  " • "}
+                {mainOffer.room.typeEstimated.bedType}
+              </div>
+            )}
+          </div>
+        )}
 
         {/* Amenities */}
-        <div className="flex flex-wrap gap-2 mb-4">
-          {hotel.hotel.amenities?.slice(0, 3).map((amenity) => (
-            <span
-              key={amenity}
-              className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded"
-            >
-              {amenity}
-            </span>
-          ))}
-        </div>
+        {hotel.hotel.amenities && hotel.hotel.amenities.length > 0 && (
+          <div className="flex flex-wrap gap-2 mb-4">
+            {hotel.hotel.amenities.slice(0, 3).map((amenity: string) => (
+              <span
+                key={amenity}
+                className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded"
+              >
+                {amenity}
+              </span>
+            ))}
+          </div>
+        )}
 
         {/* Price & Book */}
-        <div className="flex items-center justify-between border-t border-gray-100 pt-4">
-          <div>
-            <div className="text-2xl font-bold text-gray-900">
-              ${parseFloat(mainOffer.price.total).toFixed(2)}
+        {mainOffer && (
+          <div className="flex items-center justify-between border-t border-gray-100 pt-4">
+            <div>
+              <div className="text-2xl font-bold text-gray-900">
+                ${parseFloat(mainOffer.price?.total || "0").toFixed(2)}
+              </div>
+              <div className="text-sm text-gray-500">per night</div>
+              {mainOffer.price?.base && (
+                <div className="text-xs text-gray-400">
+                  Base: ${parseFloat(mainOffer.price.base).toFixed(2)}
+                </div>
+              )}
             </div>
-            <div className="text-sm text-gray-500">per night</div>
-          </div>
 
-          <button className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors">
-            Book Now
-            <ChevronRight className="h-4 w-4" />
-          </button>
-        </div>
+            <button className="flex items-center gap-2 px-4 py-2 bg-green-600 text-white rounded-lg font-semibold hover:bg-green-700 transition-colors">
+              Book Now
+              <ChevronRight className="h-4 w-4" />
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

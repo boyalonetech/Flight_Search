@@ -57,10 +57,10 @@ export interface SearchFilters {
     start: string;
     end: string;
   };
-  // arrivalTime: {
-  //   start: string;
-  //   end: string;
-  // };
+  arrivalTime: {
+    start: string;
+    end: string;
+  };
   duration: {
     min: number;
     max: number;
@@ -103,6 +103,14 @@ export interface FlightDetails {
     fee?: number;
   };
   mealOptions?: string[];
+}
+
+export interface FlightFilters {
+  minPrice: number;
+  maxPrice: number;
+  airlines: string[];
+  stops: number[];
+  sortBy?: string;
 }
 
 export interface FlightOffer {

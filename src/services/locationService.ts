@@ -1,5 +1,6 @@
 import { hotelApi } from "./hotelApi";
 
+// Update your Location interface to match what hotelApi returns
 export interface Location {
   id: string;
   name: string;
@@ -7,9 +8,12 @@ export interface Location {
   address?: {
     cityName: string;
     countryCode: string;
+    cityCode?: string; // Add cityCode here
   };
   subType: string;
 }
+
+
 
 export interface PopularCity {
   name: string;
@@ -24,7 +28,21 @@ export const locationService = {
     if (query.length < 2) return [];
 
     try {
-      return await hotelApi.searchLocations(query);
+      // Cast the result to Location[] since they should be compatible
+      const results = (await hotelApi.searchLocations(query)) as any[];
+
+      // Map the results to ensure they match Location interface
+      return results.map((item: any) => ({
+        id: item.id || item.iataCode || item.name,
+        name: item.name || "",
+        iataCode: item.iataCode,
+        address: item.address || {
+          cityName: item.cityName || item.name,
+          countryCode: item.countryCode || "",
+          cityCode: item.cityCode || item.iataCode,
+        },
+        subType: item.subType || "CITY",
+      }));
     } catch (error) {
       console.error("Location search error:", error);
       return [];
@@ -48,17 +66,30 @@ export const locationService = {
   // Extract city code from location
   getCityCode: async (locationName: string): Promise<string | null> => {
     try {
-      const locations = await hotelApi.searchLocations(locationName, "CITY");
+      const locations = (await hotelApi.searchLocations(
+        locationName,
+        "CITY"
+      )) as any[];
 
       if (locations.length > 0) {
-        // Return IATA code or use city name as fallback
-        return locations[0].iataCode || locations[0].address?.cityCode || null;
+        // Fix: Check address.cityCode safely
+        const location = locations[0];
+        return (
+          location.iataCode ||
+          (location.address && location.address.cityCode) ||
+          location.iataCode ||
+          null
+        );
       }
 
       // Try airport search as fallback
-      const airports = await hotelApi.searchLocations(locationName, "AIRPORT");
+      const airports = (await hotelApi.searchLocations(
+        locationName,
+        "AIRPORT"
+      )) as any[];
       if (airports.length > 0) {
-        return airports[0].iataCode || null;
+        const airport = airports[0];
+        return airport.iataCode || null;
       }
 
       return null;

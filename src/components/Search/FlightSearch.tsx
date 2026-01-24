@@ -1026,6 +1026,10 @@ const createDefaultFilters = (): SearchFilters => ({
   maxPrice: 5000,
   minPrice: 0,
   stops: [0, 1, 2],
+  arrivalTime: {
+    start: "00:00",
+    end: "23:59",
+  },
   airlines: [],
   duration: {
     min: 0,

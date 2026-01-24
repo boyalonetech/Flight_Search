@@ -221,7 +221,7 @@ export const hotelApi = {
             Authorization: `Bearer ${token}`,
           },
           params: searchParams,
-          timeout: parseInt(import.meta.env.VITE_API_TIMEOUT || "3000"),
+          timeout: parseInt(process.env.VITE_API_TIMEOUT || "3000"),
         }
       );
 

@@ -10,7 +10,6 @@ import {
   Calendar,
   MapPin,
   Clock,
-  ChevronDown,
   User,
   Shield,
 } from "lucide-react";
@@ -45,7 +44,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     cvv: "",
     name: "",
   });
-  const [isDragging, setIsDragging] = useState(false);
   const [dragStartY, setDragStartY] = useState(0);
 
   const { addBooking } = useBookingStore();
@@ -55,7 +53,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     setDragStartY(info.point.y);
   };
 
-  const handleDragEnd = (info: PanInfo, event: any) => {
+  const handleDragEnd = (info: PanInfo) => {
     const dragDistance = info.point.y - dragStartY;
     const dragVelocity = info.velocity.y;
 
@@ -145,13 +143,6 @@ export const BookingModal: React.FC<BookingModalProps> = ({
     });
   };
 
-  const formatTime = (dateString: string) => {
-    return new Date(dateString).toLocaleTimeString("en-US", {
-      hour: "numeric",
-      minute: "2-digit",
-      hour12: true,
-    });
-  };
 
   if (!flight) return null;
 
@@ -172,7 +163,7 @@ export const BookingModal: React.FC<BookingModalProps> = ({
               drag="y"
               dragConstraints={{ top: 0, bottom: 0 }}
               onDragStart={(_, info) => handleDragStart(info)}
-              onDragEnd={(_, info) => handleDragEnd(info, event)}
+              onDragEnd={(_, info) => handleDragEnd(info)}
               className={`
                 fixed md:relative md:max-w-2xl md:max-h-[90vh]
                 inset-x-0 bottom-0 md:inset-auto

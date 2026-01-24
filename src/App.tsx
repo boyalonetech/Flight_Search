@@ -1,9 +1,9 @@
-import React, { useEffect, useState } from "react";
 import { Layout } from "./components/Layout/Layout";
 import { flightApi } from "./services/flightApi";
 import { useFlightStore } from "./store/flightStore";
 import "./index.css";
 import { Header } from "./components/Layout/Header";
+import { useEffect, useState } from "react";
 
 function App() {
   const { setLoading, setError, setFlights } = useFlightStore();
