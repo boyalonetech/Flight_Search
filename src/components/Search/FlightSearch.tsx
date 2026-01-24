@@ -670,7 +670,7 @@ const FiltersBottomSheet = React.memo(
         Array.from(
           new Set(
             flights.flatMap((flight) =>
-              flight.segments.map((segment) => segment.airline.name)
+              flight.segments.map((segment: any) => segment.airline.name)
             )
           )
         ),
@@ -706,19 +706,19 @@ const FiltersBottomSheet = React.memo(
     );
 
     const handleStopToggle = useCallback((stopValue: number) => {
-      setLocalFilters((prev) => ({
+      setLocalFilters((prev: any) => ({
         ...prev,
         stops: prev.stops.includes(stopValue)
-          ? prev.stops.filter((s) => s !== stopValue)
+          ? prev.stops.filter((s: any) => s !== stopValue)
           : [...prev.stops, stopValue],
       }));
     }, []);
 
     const handleAirlineToggle = useCallback((airline: string) => {
-      setLocalFilters((prev) => ({
+      setLocalFilters((prev: any) => ({
         ...prev,
         airlines: prev.airlines.includes(airline)
-          ? prev.airlines.filter((a) => a !== airline)
+          ? prev.airlines.filter((a: any) => a !== airline)
           : [...prev.airlines, airline],
       }));
     }, []);
@@ -797,7 +797,7 @@ const FiltersBottomSheet = React.memo(
                 onChange={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  setLocalFilters((prev) => ({
+                  setLocalFilters((prev: any) => ({
                     ...prev,
                     maxPrice: parseInt(e.target.value),
                   }));
@@ -889,7 +889,7 @@ const FiltersBottomSheet = React.memo(
                 onChange={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  setLocalFilters((prev) => ({
+                  setLocalFilters((prev: any) => ({
                     ...prev,
                     duration: {
                       ...prev.duration,
@@ -921,7 +921,7 @@ const FiltersBottomSheet = React.memo(
                   onChange={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    setLocalFilters((prev) => ({
+                    setLocalFilters((prev: any) => ({
                       ...prev,
                       departureTime: {
                         ...prev.departureTime,
@@ -940,7 +940,7 @@ const FiltersBottomSheet = React.memo(
                   onChange={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    setLocalFilters((prev) => ({
+                    setLocalFilters((prev: any) => ({
                       ...prev,
                       departureTime: {
                         ...prev.departureTime,
@@ -960,7 +960,7 @@ const FiltersBottomSheet = React.memo(
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    setLocalFilters((prev) => ({
+                    setLocalFilters((prev: any) => ({
                       ...prev,
                       departureTime: {
                         start: slot.start,
