@@ -31,6 +31,7 @@ import {
   Sunrise,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import type { FlightOffer, SearchFilters, SearchParams } from "@/types";
 
 interface Location {
   iataCode: string;
@@ -39,6 +40,15 @@ interface Location {
   country: string;
   type: "AIRPORT" | "CITY" | "REGION";
 }
+
+interface PassengerCounts {
+  adults: number;
+  children: number;
+  infants: number;
+}
+
+// Update TripSearchParams to match SearchParams from store
+type TripSearchParams = SearchParams;
 
 // ====================== FIXED BOTTOM SHEET CONTAINER ======================
 const BottomSheetContainer = React.memo(
@@ -184,8 +194,7 @@ const LocationBottomSheet = React.memo(
   }: {
     type: "origin" | "destination";
     onClose: () => void;
-    searchParams: any;
-    setSearchParams: any;
+    searchParams: TripSearchParams;
     originSuggestions: Location[];
     destinationSuggestions: Location[];
     fetchingOrigin: boolean;
@@ -327,13 +336,13 @@ const PassengerBottomSheet = React.memo(
     setSearchParams,
   }: {
     onClose: () => void;
-    searchParams: any;
-    setSearchParams: any;
+    searchParams: TripSearchParams;
+    setSearchParams: (params: Partial<SearchParams>) => void;
   }) => {
     const passengerTypes = useMemo(
       () => [
         {
-          key: "adults",
+          key: "adults" as const,
           label: "Adults",
           description: "12+ years",
           icon: "👤",
@@ -341,7 +350,7 @@ const PassengerBottomSheet = React.memo(
           min: 1,
         },
         {
-          key: "children",
+          key: "children" as const,
           label: "Children",
           description: "2-11 years",
           icon: "👧",
@@ -349,7 +358,7 @@ const PassengerBottomSheet = React.memo(
           min: 0,
         },
         {
-          key: "infants",
+          key: "infants" as const,
           label: "Infants",
           description: "Under 2 years",
           icon: "👶",
@@ -362,7 +371,7 @@ const PassengerBottomSheet = React.memo(
     );
 
     const handleChange = useCallback(
-      (key: string, delta: number) => {
+      (key: keyof PassengerCounts, delta: number) => {
         const currentValue = searchParams.passengers[key];
         const min = key === "adults" ? 1 : 0;
         const max =
@@ -484,8 +493,8 @@ const CabinClassBottomSheet = React.memo(
     cabinClasses,
   }: {
     onClose: () => void;
-    searchParams: any;
-    setSearchParams: any;
+    searchParams: TripSearchParams;
+    setSearchParams: (params: Partial<SearchParams>) => void;
     cabinClasses: Array<{ value: string; label: string; icon: string }>;
   }) => {
     const handleSelect = useCallback(
@@ -656,20 +665,20 @@ const FiltersBottomSheet = React.memo(
     resetFilters,
   }: {
     onClose: () => void;
-    filters: any;
-    setFilters: any;
-    flights: any[];
-    resetFilters: () => void;
+    filters: SearchFilters;
+    setFilters: (filters: SearchFilters) => void;
+    flights: FlightOffer[];
+    resetFilters: () => SearchFilters;
   }) => {
     // Use local state for filters to prevent parent re-render
-    const [localFilters, setLocalFilters] = useState(filters);
+    const [localFilters, setLocalFilters] = useState<SearchFilters>(filters);
 
     const airlines = useMemo(
       () =>
         Array.from(
           new Set(
             flights.flatMap((flight) =>
-              flight.segments.map((segment: any) => segment.airline.name)
+              flight.segments.map((segment) => segment.airline.name)
             )
           )
         ),
@@ -705,19 +714,19 @@ const FiltersBottomSheet = React.memo(
     );
 
     const handleStopToggle = useCallback((stopValue: number) => {
-      setLocalFilters((prev: any) => ({
+      setLocalFilters((prev) => ({
         ...prev,
         stops: prev.stops.includes(stopValue)
-          ? prev.stops.filter((s: any) => s !== stopValue)
+          ? prev.stops.filter((s) => s !== stopValue)
           : [...prev.stops, stopValue],
       }));
     }, []);
 
     const handleAirlineToggle = useCallback((airline: string) => {
-      setLocalFilters((prev: any) => ({
+      setLocalFilters((prev) => ({
         ...prev,
         airlines: prev.airlines.includes(airline)
-          ? prev.airlines.filter((a: any) => a !== airline)
+          ? prev.airlines.filter((a) => a !== airline)
           : [...prev.airlines, airline],
       }));
     }, []);
@@ -796,7 +805,7 @@ const FiltersBottomSheet = React.memo(
                 onChange={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  setLocalFilters((prev: any) => ({
+                  setLocalFilters((prev) => ({
                     ...prev,
                     maxPrice: parseInt(e.target.value),
                   }));
@@ -888,7 +897,7 @@ const FiltersBottomSheet = React.memo(
                 onChange={(e) => {
                   e.preventDefault();
                   e.stopPropagation();
-                  setLocalFilters((prev: any) => ({
+                  setLocalFilters((prev) => ({
                     ...prev,
                     duration: {
                       ...prev.duration,
@@ -920,7 +929,7 @@ const FiltersBottomSheet = React.memo(
                   onChange={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    setLocalFilters((prev: any) => ({
+                    setLocalFilters((prev) => ({
                       ...prev,
                       departureTime: {
                         ...prev.departureTime,
@@ -939,7 +948,7 @@ const FiltersBottomSheet = React.memo(
                   onChange={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    setLocalFilters((prev: any) => ({
+                    setLocalFilters((prev) => ({
                       ...prev,
                       departureTime: {
                         ...prev.departureTime,
@@ -959,7 +968,7 @@ const FiltersBottomSheet = React.memo(
                   onClick={(e) => {
                     e.preventDefault();
                     e.stopPropagation();
-                    setLocalFilters((prev: any) => ({
+                    setLocalFilters((prev) => ({
                       ...prev,
                       departureTime: {
                         start: slot.start,
@@ -1012,6 +1021,22 @@ const FiltersBottomSheet = React.memo(
   }
 );
 
+// Helper function to create default filters
+const createDefaultFilters = (): SearchFilters => ({
+  maxPrice: 5000,
+  minPrice: 0,
+  stops: [0, 1, 2],
+  airlines: [],
+  duration: {
+    min: 0,
+    max: 1440, // 24 hours in minutes
+  },
+  departureTime: {
+    start: "00:00",
+    end: "23:59",
+  },
+});
+
 // ====================== MAIN COMPONENT ======================
 export const FlightSearch: React.FC = React.memo(() => {
   const {
@@ -1024,7 +1049,6 @@ export const FlightSearch: React.FC = React.memo(() => {
     filters,
     setFilters,
     flights,
-    resetFilters,
   } = useFlightStore();
 
   const [originSuggestions, setOriginSuggestions] = useState<Location[]>([]);
@@ -1035,7 +1059,7 @@ export const FlightSearch: React.FC = React.memo(() => {
   const [fetchingOrigin, setFetchingOrigin] = useState(false);
   const [fetchingDestination, setFetchingDestination] = useState(false);
 
-  // Bottom sheet states - FIXED: Use useCallback for setters
+  // Bottom sheet states
   const [showPassengerSheet, setShowPassengerSheet] = useState(false);
   const [showCabinClassSheet, setShowCabinClassSheet] = useState(false);
   const [showLocationSheet, setShowLocationSheet] = useState<
@@ -1104,18 +1128,22 @@ export const FlightSearch: React.FC = React.memo(() => {
 
     try {
       console.log("🔍 Starting flight search...");
-      const flights = await flightApi.searchFlights(searchParams);
-      console.log(`✅ Found ${flights.length} flights`);
-      setFlights(flights);
+      const flightResults = await flightApi.searchFlights(searchParams);
+      console.log(`✅ Found ${flightResults.length} flights`);
+      setFlights(flightResults);
 
-      if (flights.length === 0) {
+      if (flightResults.length === 0) {
         setError(
           "No flights found for your search criteria. Try different dates or locations."
         );
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("❌ Search error:", err);
-      setError(err.message || "Failed to search flights. Please try again.");
+      const errorMessage =
+        err instanceof Error
+          ? err.message
+          : "Failed to search flights. Please try again.";
+      setError(errorMessage);
       setFlights([]);
     } finally {
       setLoading(false);
@@ -1206,26 +1234,31 @@ export const FlightSearch: React.FC = React.memo(() => {
     []
   );
 
-  const debounce = useCallback((func: Function, delay: number) => {
-    let timeoutId: NodeJS.Timeout;
-    return (...args: any[]) => {
-      clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => func(...args), delay);
-    };
-  }, []);
-
-  const debouncedOriginFetch = useCallback(
-    debounce((query: string) => fetchLocationSuggestions(query, "origin"), 300),
-    [debounce, fetchLocationSuggestions]
+  const debounce = useCallback(
+    <T extends unknown[]>(func: (...args: T) => void, delay: number) => {
+      let timeoutId: NodeJS.Timeout;
+      return (...args: T) => {
+        clearTimeout(timeoutId);
+        timeoutId = setTimeout(() => func(...args), delay);
+      };
+    },
+    []
   );
 
-  const debouncedDestinationFetch = useCallback(
-    debounce(
+  // Define the debounced functions separately
+  const debouncedOriginFetch = useMemo(() => {
+    return debounce(
+      (query: string) => fetchLocationSuggestions(query, "origin"),
+      300
+    );
+  }, [debounce, fetchLocationSuggestions]);
+
+  const debouncedDestinationFetch = useMemo(() => {
+    return debounce(
       (query: string) => fetchLocationSuggestions(query, "destination"),
       300
-    ),
-    [debounce, fetchLocationSuggestions]
-  );
+    );
+  }, [debounce, fetchLocationSuggestions]);
 
   const handleOriginChange = useCallback(
     (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1308,7 +1341,12 @@ export const FlightSearch: React.FC = React.memo(() => {
         returnDate: returnDate.toISOString().split("T")[0],
       });
     }
-  }, [searchParams.tripType, searchParams.departureDate, setSearchParams]);
+  }, [
+    searchParams.tripType,
+    searchParams.departureDate,
+    searchParams.returnDate,
+    setSearchParams,
+  ]);
 
   // Memoize click handlers for mobile interface
   const handleOriginClick = useCallback(() => {
@@ -1694,7 +1732,6 @@ export const FlightSearch: React.FC = React.memo(() => {
             type={showLocationSheet}
             onClose={() => setShowLocationSheet(null)}
             searchParams={searchParams}
-            setSearchParams={setSearchParams}
             originSuggestions={originSuggestions}
             destinationSuggestions={destinationSuggestions}
             fetchingOrigin={fetchingOrigin}
@@ -1737,7 +1774,7 @@ export const FlightSearch: React.FC = React.memo(() => {
             filters={filters}
             setFilters={setFilters}
             flights={flights}
-            resetFilters={resetFilters}
+            resetFilters={createDefaultFilters}
           />
         )}
       </AnimatePresence>

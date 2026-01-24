@@ -57,10 +57,10 @@ export interface SearchFilters {
     start: string;
     end: string;
   };
-  arrivalTime: {
-    start: string;
-    end: string;
-  };
+  // arrivalTime: {
+  //   start: string;
+  //   end: string;
+  // };
   duration: {
     min: number;
     max: number;
@@ -77,10 +77,9 @@ export interface SearchParams {
     children: number;
     infants: number;
   };
-  cabinClass: "economy" | "premium_economy" | "business" | "first";
+  cabinClass: "economy" | "premium_economy" | "business" | "first" | string;
   tripType: "one-way" | "round-trip" | "multi-city";
 }
-
 
 // Add to your types/index.ts
 export interface FlightDetails {
@@ -91,8 +90,8 @@ export interface FlightDetails {
       weight: string;
     };
     checked: {
-    pieces: number;
-    weight: string;
+      pieces: number;
+      weight: string;
     };
   };
   cancellationPolicy: string;
@@ -124,7 +123,6 @@ export interface FlightOffer {
   bookingUrl?: string;
   deepLink?: string;
 }
-
 
 export interface Booking {
   id: string;

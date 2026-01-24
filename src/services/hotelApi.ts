@@ -73,6 +73,28 @@ export interface SearchParams {
   view?: string;
 }
 
+interface HotelOffersResponse {
+  data: HotelOffer[];
+  meta?: {
+    count: number;
+    links?: {
+      self: string;
+      next?: string;
+      last?: string;
+    };
+  };
+}
+
+interface LocationItem {
+  iataCode: string;
+  name: string;
+  address?: {
+    cityName: string;
+    countryName: string;
+  };
+  subtype: string;
+}
+
 export const hotelApi = {
   // Clear cached token
   clearToken: () => {
@@ -255,7 +277,7 @@ export const hotelApi = {
     checkInDate: string,
     checkOutDate: string,
     adults: number = 1
-  ): Promise<any> => {
+  ): Promise<HotelOffersResponse> => {
     try {
       const token = await hotelApi.getAccessToken();
 
@@ -289,7 +311,7 @@ export const hotelApi = {
   searchLocations: async (
     keyword: string,
     subType?: string
-  ): Promise<any[]> => {
+  ): Promise<LocationItem[]> => {
     try {
       const token = await hotelApi.getAccessToken();
 

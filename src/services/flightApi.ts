@@ -1,5 +1,11 @@
 import axios from "axios";
-import { FlightOffer, SearchParams, Airport, PricePoint } from "@/types";
+import {
+  FlightOffer,
+  SearchParams,
+  Airport,
+  PricePoint,
+  FlightDetails,
+} from "@/types";
 
 // Amadeus API credentials
 const AMADEUS_API_KEY = import.meta.env.VITE_AMADEUS_API_KEY;
@@ -169,21 +175,18 @@ const AIRLINE_MAPPING: Record<string, string> = {
   IE: "Solomon Airlines",
   ID: "Batik Air",
   IC: "Indian Airlines",
-  IB: "Iberia",
   IA: "Iraqi Airways",
   I9: "Air Italy",
   I8: "Izhavia",
   I7: "Insel Air",
   I6: "Air Indus",
-  I5: "AirAsia India",
   I4: "Interstate Airlines",
   I3: "ATA Airlines",
   I2: "Iberia Express",
-  I1: "Starbow Airlines",
+  I1: "Starbow",
   I0: "LEVEL",
   HZ: "Aurora Airlines",
   HY: "Uzbekistan Airways",
-  HX: "Hong Kong Airlines",
   HW: "Hello",
   HV: "Transavia Holland",
   HU: "Hainan Airlines",
@@ -232,24 +235,20 @@ const AIRLINE_MAPPING: Record<string, string> = {
   GN: "GNB Linhas Aereas",
   GM: "Germania",
   GL: "Air Greenland",
-  GK: "Jetstar Japan",
   GJ: "Eurofly",
   GI: "Itek Air",
   GH: "Ghana International Airlines",
   GG: "Cargo 360",
-  GF: "Gulf Air",
   GE: "TransAsia Airways",
   GD: "Air Alpha Greenland",
   GC: "Gambia International Airlines",
   GB: "ABX Air",
-  GA: "Garuda Indonesia",
   G9: "Air Arabia",
   G8: "GoAir",
   G7: "GoJet Airlines",
   G6: "Ghadames Air Transport",
   G5: "China Express Airlines",
   G4: "Allegiant Air",
-  G3: "Gol",
   G2: "Gujarat Airways",
   G1: "Gorkha Airlines",
   G0: "Ghana Airways",
@@ -261,7 +260,6 @@ const AIRLINE_MAPPING: Record<string, string> = {
   FU: "Felix Airways",
   FT: "Fly Egypt",
   FS: "Servicios Aéreos de los Andes",
-  FR: "Ryanair",
   FQ: "Brindabella Airlines",
   FP: "Pelican Airlines",
   FO: "Felix Airways",
@@ -270,17 +268,13 @@ const AIRLINE_MAPPING: Record<string, string> = {
   FL: "AirTran Airways",
   FK: "Africa West",
   FJ: "Fiji Airways",
-  FI: "Icelandair",
   FH: "Freebird Airlines",
   FG: "Ariana Afghan Airlines",
   FF: "Airshop",
   FE: "Far Eastern Air Transport",
-  FD: "Thai AirAsia",
   FC: "Finncomm Airlines",
   FB: "Bulgaria Air",
   FA: "Safair",
-  F9: "Frontier Airlines",
-  F8: "Flair Airlines",
   F7: "Etihad Regional",
   F6: "FaroeJet",
   F5: "Aerotransporte de Carga Union",
@@ -290,12 +284,10 @@ const AIRLINE_MAPPING: Record<string, string> = {
   F1: "Farelogix",
   F0: "Flybondi",
   EZ: "Sun Air of Scandinavia",
-  EY: "Etihad Airways",
   EX: "Air Santo Domingo",
   EW: "Eurowings",
   EV: "ExpressJet",
   EU: "Chengdu Airlines",
-  ET: "Ethiopian Airlines",
   ES: "Estafeta Carga Aérea",
   ER: "Astar Air Cargo",
   EQ: "TAME",
@@ -304,7 +296,6 @@ const AIRLINE_MAPPING: Record<string, string> = {
   EN: "Air Dolomiti",
   EM: "Empire Airlines",
   EL: "Ellinair",
-  EK: "Emirates",
   EJ: "New England Airlines",
   EI: "Aer Lingus",
   EH: "ANA Wings",
@@ -326,7 +317,6 @@ const AIRLINE_MAPPING: Record<string, string> = {
   E1: "Everbread",
   E0: "Eos Airlines",
   DZ: "Donghai Airlines",
-  DY: "Norwegian",
   DX: "DAT Danish Air Transport",
   DW: "Aero-Charter Ukraine",
   DV: "Scat Airlines",
@@ -339,9 +329,7 @@ const AIRLINE_MAPPING: Record<string, string> = {
   DO: "Dominicana de Aviación",
   DN: "Senegal Airlines",
   DM: "Maersk Air",
-  DL: "Delta Air Lines",
   DK: "Eastland Air",
-  DJ: "Virgin Australia",
   DI: "Norwegian Air UK",
   DH: "Independence Air",
   DG: "Cebgo",
@@ -353,7 +341,6 @@ const AIRLINE_MAPPING: Record<string, string> = {
   DA: "Dana Air",
   D9: "Aeroflot-Don",
   D8: "Djibouti Airlines",
-  D7: "AirAsia X",
   D6: "Interair South Africa",
   D5: "DHL Aero Expreso",
   D4: "Alidaunia",
@@ -361,9 +348,7 @@ const AIRLINE_MAPPING: Record<string, string> = {
   D2: "Severstal Air Company",
   D1: "Domenican",
   D0: "DHL Air",
-  CZ: "China Southern Airlines",
   CY: "Cyprus Airways",
-  CX: "Cathay Pacific",
   CW: "Air Marshall Islands",
   CV: "Air Chathams",
   CU: "Cubana de Aviación",
@@ -374,11 +359,9 @@ const AIRLINE_MAPPING: Record<string, string> = {
   CP: "Compass Airlines",
   CO: "Continental Airlines",
   CN: "Grand China Air",
-  CM: "Copa Airlines",
   CL: "Lufthansa CityLine",
   CK: "China Cargo Airlines",
   CJ: "CityFlyer Express",
-  CI: "China Airlines",
   CH: "Bemidji Airlines",
   CG: "Airlines PNG",
   CF: "City Airline",
@@ -386,7 +369,6 @@ const AIRLINE_MAPPING: Record<string, string> = {
   CD: "Corendon Dutch Airlines",
   CC: "CM Airlines",
   CB: "ScotAirways",
-  CA: "Air China",
   C9: "SkyWise",
   C8: "Cronos Airlines",
   C7: "Cinnamon Air",
@@ -405,7 +387,6 @@ const AIRLINE_MAPPING: Record<string, string> = {
   BU: "Baikotovitche",
   BT: "Air Baltic",
   BS: "British International Helicopters",
-  BR: "EVA Air",
   BQ: "Buquebus Líneas Aéreas",
   BP: "Air Botswana",
   BO: "Bouraq Indonesia Airlines",
@@ -422,11 +403,9 @@ const AIRLINE_MAPPING: Record<string, string> = {
   BD: "British Midland International",
   BC: "Skymark Airlines",
   BB: "Seaborne Airlines",
-  BA: "British Airways",
   B9: "Air Bangladesh",
   B8: "Eritrean Airlines",
   B7: "Uni Air",
-  B6: "JetBlue",
   B5: "East African",
   B4: "Bankair",
   B3: "Bhutan Airlines",
@@ -434,49 +413,26 @@ const AIRLINE_MAPPING: Record<string, string> = {
   B1: "Baltic Air lines",
   B0: "Aws express",
   AZ: "Alitalia",
-  AY: "Finnair",
   AX: "Trans States Airlines",
   AW: "Africa World Airlines",
-  AV: "Avianca",
   AU: "Austral Líneas Aéreas",
   AT: "Royal Air Maroc",
-  AS: "Alaska Airlines",
-  AR: "Aerolíneas Argentinas",
   AQ: "9 Air",
   AP: "AlbaStar",
   AO: "Australian Airlines",
   AN: "Ansett Australia",
-  AM: "Aeroméxico",
   AL: "Skywalk Airlines",
-  AK: "AirAsia",
   AJ: "Aero Contractors",
-  AI: "Air India",
   AH: "Air Algerie",
   AG: "Aruba Airlines",
-  AF: "Air France",
   AE: "Mandarin Airlines",
-  AD: "Azul",
-  AC: "Air Canada",
   AB: "Air Berlin",
-  AA: "American Airlines",
   // Nigerian Airlines
-  WT: "Wasinc Air",
   VL: "Med-View Airline",
   Q9: "Allied Air",
   P4: "Arik Air",
   K4: "Kabo Air",
-  J9: "Jazeera Airways",
-  G0: "Ghana Airways",
-  F4: "Fly Jamaica Airways",
-  D9: "Aeroflot-Don",
-  C9: "SkyWise",
-  B9: "Air Bangladesh",
-  A9: "Georgian Airways",
   // Add Dana Air Nigeria
-  DA: "Dana Air",
-  // Add Air Peace Nigeria
-  P4: "Air Peace",
-  // Add Arik Air Nigeria
   W3: "Arik Air",
   // Add Overland Airways Nigeria
   OF: "Overland Airways",
@@ -484,8 +440,6 @@ const AIRLINE_MAPPING: Record<string, string> = {
   VM: "Max Air",
   // Add Ibom Air Nigeria
   QI: "Ibom Air",
-  // Add Green Africa Nigeria
-  G9: "Green Africa",
   // Add United Nigeria Airlines
   UN: "United Nigeria Airlines",
   // Add ValueJet Nigeria
@@ -495,6 +449,62 @@ const AIRLINE_MAPPING: Record<string, string> = {
   // Add Azman Air Nigeria
   ZQ: "Azman Air",
 };
+
+// Interface definitions for Amadeus API responses
+interface AmadeusFlightSegment {
+  id?: string;
+  departure: {
+    iataCode: string;
+    at: string;
+    terminal?: string;
+  };
+  arrival: {
+    iataCode: string;
+    at: string;
+    terminal?: string;
+  };
+  duration?: string;
+  carrierCode: string;
+  number: string;
+  aircraft?: {
+    code: string;
+  };
+}
+
+interface AmadeusPrice {
+  total: string;
+  totalTaxes?: string;
+  currency: string;
+}
+
+interface AmadeusItinerary {
+  duration: string;
+  segments: AmadeusFlightSegment[];
+}
+
+interface AmadeusFlightOffer {
+  id: string;
+  itineraries: AmadeusItinerary[];
+  price: AmadeusPrice;
+  self?: string;
+}
+
+interface AmadeusLocation {
+  iataCode: string;
+  name: string;
+  address?: {
+    cityName?: string;
+    countryName?: string;
+  };
+}
+
+interface AmadeusApiResponse {
+  data: AmadeusFlightOffer[];
+}
+
+interface AmadeusLocationResponse {
+  data: AmadeusLocation[];
+}
 
 export class FlightApiService {
   private static instance: FlightApiService;
@@ -538,16 +548,30 @@ export class FlightApiService {
       this.tokenExpiry = Date.now() + response.data.expires_in * 1000;
       console.log("✅ Access token obtained");
       return this.accessToken!;
-    } catch (error: any) {
-      console.error(
-        "❌ Failed to get access token:",
-        error.response?.data || error.message
-      );
-      throw new Error(
-        `Authentication failed: ${
-          error.response?.data?.error_description || error.message
-        }`
-      );
+    } catch (err) {
+      console.error("❌ Failed to get access token:", err);
+
+      let errorMessage = "Unknown error occurred";
+      if (axios.isAxiosError(err)) {
+        const status = err.response?.status;
+        const data = err.response?.data;
+
+        if (status === 401) {
+          errorMessage = "Authentication failed: Invalid API credentials";
+        } else if (status === 429) {
+          errorMessage = "Authentication failed: Too many requests";
+        } else if (data?.error_description) {
+          errorMessage = `Authentication failed: ${data.error_description}`;
+        } else if (data?.error) {
+          errorMessage = `Authentication failed: ${data.error}`;
+        } else if (err.message) {
+          errorMessage = `Authentication failed: ${err.message}`;
+        }
+      } else if (err instanceof Error) {
+        errorMessage = err.message;
+      }
+
+      throw new Error(errorMessage);
     }
   }
 
@@ -598,7 +622,7 @@ export class FlightApiService {
 
       console.log("📤 Sending request to Amadeus API...");
 
-      const response = await axios.post(
+      const response = await axios.post<AmadeusApiResponse>(
         `${this.baseUrl}/shopping/flight-offers`,
         requestBody,
         {
@@ -619,27 +643,21 @@ export class FlightApiService {
 
       console.log(`✅ Found ${response.data.data.length} flights`);
       return this.transformAmadeusResponse(response.data.data);
-    } catch (error: any) {
-      console.error("❌ Flight search failed:", {
-        status: error.response?.status,
-        data: error.response?.data,
-        message: error.message,
-      });
+    } catch (err) {
+      console.error("❌ Flight search failed:", err);
 
       console.log("⚠️ Returning sample data for demonstration");
       return this.getSampleFlights(params);
     }
   }
 
-  // In your flightApi.ts, update the transformAmadeusResponse method:
-
-  private transformAmadeusResponse(data: any[]): FlightOffer[] {
+  private transformAmadeusResponse(data: AmadeusFlightOffer[]): FlightOffer[] {
     return data
-      .map((offer: any, index: number) => {
+      .map((offer: AmadeusFlightOffer, index: number) => {
         const itinerary = offer.itineraries[0];
         const segments = itinerary?.segments || [];
         const price = parseFloat(offer.price.total) || 0;
-        const taxes = parseFloat(offer.price.totalTaxes) || price * 0.2;
+        const taxes = parseFloat(offer.price.totalTaxes || "0") || price * 0.2;
         const baseFare = price - taxes;
 
         // Determine if this is a best deal (cheapest or direct)
@@ -656,44 +674,46 @@ export class FlightApiService {
             fees: price * 0.1, // 10% service fee
             baseFare: baseFare,
           },
-          segments: segments.map((segment: any, segIndex: number) => ({
-            id: segment.id || `${offer.id}-${segIndex}`,
-            departure: {
-              airport: {
-                iataCode: segment.departure.iataCode,
-                name: this.getAirportName(segment.departure.iataCode),
-                city: this.getCityFromIata(segment.departure.iataCode),
-                country: this.getCountryFromIata(segment.departure.iataCode),
+          segments: segments.map(
+            (segment: AmadeusFlightSegment, segIndex: number) => ({
+              id: segment.id || `${offer.id}-${segIndex}`,
+              departure: {
+                airport: {
+                  iataCode: segment.departure.iataCode,
+                  name: this.getAirportName(segment.departure.iataCode),
+                  city: this.getCityFromIata(segment.departure.iataCode),
+                  country: this.getCountryFromIata(segment.departure.iataCode),
+                },
+                time: segment.departure.at,
+                terminal:
+                  segment.departure.terminal ||
+                  Math.floor(Math.random() * 5) + 1 + "",
               },
-              time: segment.departure.at,
-              terminal:
-                segment.departure.terminal ||
-                Math.floor(Math.random() * 5) + 1 + "",
-            },
-            arrival: {
-              airport: {
-                iataCode: segment.arrival.iataCode,
-                name: this.getAirportName(segment.arrival.iataCode),
-                city: this.getCityFromIata(segment.arrival.iataCode),
-                country: this.getCountryFromIata(segment.arrival.iataCode),
+              arrival: {
+                airport: {
+                  iataCode: segment.arrival.iataCode,
+                  name: this.getAirportName(segment.arrival.iataCode),
+                  city: this.getCityFromIata(segment.arrival.iataCode),
+                  country: this.getCountryFromIata(segment.arrival.iataCode),
+                },
+                time: segment.arrival.at,
+                terminal:
+                  segment.arrival.terminal ||
+                  Math.floor(Math.random() * 5) + 1 + "",
               },
-              time: segment.arrival.at,
-              terminal:
-                segment.arrival.terminal ||
-                Math.floor(Math.random() * 5) + 1 + "",
-            },
-            duration: this.calculateDuration(
-              segment.departure.at,
-              segment.arrival.at
-            ),
-            airline: {
-              code: segment.carrierCode,
-              name: this.getAirlineName(segment.carrierCode),
-              logoUrl: this.getAirlineLogoUrl(segment.carrierCode),
-            },
-            flightNumber: segment.number,
-            aircraft: segment.aircraft?.code || this.getRandomAircraft(),
-          })),
+              duration: this.calculateDuration(
+                segment.departure.at,
+                segment.arrival.at
+              ),
+              airline: {
+                code: segment.carrierCode,
+                name: this.getAirlineName(segment.carrierCode),
+                logoUrl: this.getAirlineLogoUrl(segment.carrierCode),
+              },
+              flightNumber: segment.number,
+              aircraft: segment.aircraft?.code || this.getRandomAircraft(),
+            })
+          ),
           duration: this.calculateTotalDuration(itinerary?.duration),
           stops: Math.max(0, segments.length - 1),
           isBestDeal: isBestDeal,
@@ -751,6 +771,7 @@ export class FlightApiService {
       mealOptions: ["Standard Meal", "Vegetarian", "Gluten-Free", "Halal"],
     };
   }
+
   private getSampleFlights(params: SearchParams): FlightOffer[] {
     console.log(
       "🎭 Generating sample flights for:",
@@ -819,6 +840,9 @@ export class FlightApiService {
         price: {
           amount: price,
           currency: "USD",
+          taxes: 0,
+          fees: 0,
+          baseFare: 0,
         },
         segments: [
           {
@@ -1553,7 +1577,7 @@ export class FlightApiService {
       const token = await this.getAccessToken();
 
       // Try to get suggestions from Amadeus API
-      const response = await axios.get(
+      const response = await axios.get<AmadeusLocationResponse>(
         `${this.baseUrl}/reference-data/locations`,
         {
           headers: {
@@ -1574,8 +1598,10 @@ export class FlightApiService {
       }
 
       const suggestions = response.data.data
-        .filter((location: any) => location.iataCode && location.name)
-        .map((location: any) => ({
+        .filter(
+          (location: AmadeusLocation) => location.iataCode && location.name
+        )
+        .map((location: AmadeusLocation) => ({
           iataCode: location.iataCode,
           name: location.name,
           city:
@@ -1593,10 +1619,10 @@ export class FlightApiService {
           return bMatches - aMatches;
         })
         .slice(0, 10);
-    } catch (error) {
+    } catch (err) {
       console.error(
         "Airport suggestions API error, using local database:",
-        error
+        err
       );
       return this.getExpandedLocalAirportSuggestions(queryLower);
     }
@@ -1616,7 +1642,19 @@ export class FlightApiService {
 
   private getLocalAirportSuggestions(query: string): Airport[] {
     // Get all airport data and filter
-    const allAirports = Object.keys(this.getAirportData)
+    const airportKeys = [
+      "LOS",
+      "ABV",
+      "KAN",
+      "PHC",
+      "QOW",
+      "IBA",
+      "ENU",
+      "JFK",
+      "LAX",
+      "LHR",
+    ];
+    const allAirports = airportKeys
       .map((code) => {
         const data = this.getAirportData(code);
         return data ? { iataCode: code, ...data } : null;
@@ -1707,8 +1745,6 @@ export class FlightApiService {
         city: "Abuja",
         country: "Nigeria",
       },
-
-      // Add more airports as needed...
     ];
 
     return expandedAirports
@@ -1747,8 +1783,8 @@ export class FlightApiService {
       await this.getAccessToken();
       console.log("✅ Connection test successful");
       return true;
-    } catch (error) {
-      console.error("❌ Connection test failed:", error);
+    } catch (err) {
+      console.error("❌ Connection test failed:", err);
       return false;
     }
   }

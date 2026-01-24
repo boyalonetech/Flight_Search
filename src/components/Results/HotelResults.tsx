@@ -17,6 +17,69 @@ import {
   Calendar,
 } from "lucide-react";
 
+// Define proper types for the hotel data
+interface HotelMedia {
+  uri: string;
+  category: string;
+}
+
+interface HotelAddress {
+  lines: string[];
+  postalCode: string;
+  cityName: string;
+  countryCode: string;
+}
+
+interface HotelOffer {
+  id: string;
+  price: {
+    currency: string;
+    total: string;
+    base: string;
+    taxes?: Array<{
+      code: string;
+      amount: string;
+      currency: string;
+    }>;
+  };
+  room: {
+    type: string;
+    typeEstimated: {
+      category: string;
+      beds?: number;
+      bedType?: string;
+    };
+    description: {
+      text: string;
+    };
+  };
+  policies: {
+    cancellation: {
+      description: {
+        text: string;
+      };
+      type: string;
+    };
+  };
+}
+
+interface HotelData {
+  hotelId: string;
+  name: string;
+  rating?: number;
+  media?: HotelMedia[];
+  address: HotelAddress;
+  amenities?: string[];
+  description?: {
+    text: string;
+  };
+}
+
+interface HotelResult {
+  hotel: HotelData;
+  offers: HotelOffer[];
+}
+
 export const HotelResults: React.FC = () => {
   const { filteredHotels, hotels, isLoading, error, filters, setFilters } =
     useHotelStore();
@@ -228,7 +291,7 @@ export const HotelResults: React.FC = () => {
   );
 };
 
-const HotelCard: React.FC<{ hotel: any }> = ({ hotel }) => {
+const HotelCard: React.FC<{ hotel: HotelResult }> = ({ hotel }) => {
   const mainOffer = hotel.offers[0];
 
   return (
@@ -269,7 +332,7 @@ const HotelCard: React.FC<{ hotel: any }> = ({ hotel }) => {
 
         {/* Amenities */}
         <div className="flex flex-wrap gap-2 mb-4">
-          {hotel.hotel.amenities?.slice(0, 3).map((amenity: string) => (
+          {hotel.hotel.amenities?.slice(0, 3).map((amenity) => (
             <span
               key={amenity}
               className="px-2 py-1 bg-gray-100 text-gray-700 text-xs rounded"

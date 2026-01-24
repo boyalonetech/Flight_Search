@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import { useFlightStore } from "../../store/flightStore";
 import { flightApi } from "../../services/flightApi";
 import {
@@ -16,7 +16,6 @@ import {
   ArrowDown,
   ArrowUpIcon,
 } from "lucide-react";
-import { Airport } from "@/types";
 
 interface Location {
   iataCode: string;
@@ -129,9 +128,13 @@ export const FlightSearchLg: React.FC = () => {
           "No flights found for your search criteria. Try different dates or locations."
         );
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("❌ Search error:", err);
-      setError(err.message || "Failed to search flights. Please try again.");
+      const errorMessage =
+        err instanceof Error
+          ? err.message
+          : "Failed to search flights. Please try again.";
+      setError(errorMessage);
       setFlights([]);
     } finally {
       setLoading(false);
@@ -140,131 +143,131 @@ export const FlightSearchLg: React.FC = () => {
   };
 
   // Get location suggestions (airports, cities, regions)
-  const fetchLocationSuggestions = async (
-    query: string,
-    type: "origin" | "destination"
-  ) => {
-    if (query.length < 2) {
-      if (type === "origin") setOriginSuggestions([]);
-      else setDestinationSuggestions([]);
-      return;
-    }
-
-    if (type === "origin") setFetchingOrigin(true);
-    else setFetchingDestination(true);
-
-    try {
-      // For now, use airport suggestions but extend to include cities
-      const airportSuggestions = await flightApi.getAirportSuggestions(query);
-
-      // Add some city examples for demonstration
-      const citySuggestions: Location[] = [
-        {
-          iataCode: "NYC",
-          name: "New York City",
-          city: "New York",
-          country: "USA",
-          type: "CITY",
-        },
-        {
-          iataCode: "LON",
-          name: "London",
-          city: "London",
-          country: "UK",
-          type: "CITY",
-        },
-        {
-          iataCode: "PAR",
-          name: "Paris",
-          city: "Paris",
-          country: "France",
-          type: "CITY",
-        },
-        {
-          iataCode: "TYO",
-          name: "Tokyo",
-          city: "Tokyo",
-          country: "Japan",
-          type: "CITY",
-        },
-        {
-          iataCode: "SYD",
-          name: "Sydney",
-          city: "Sydney",
-          country: "Australia",
-          type: "CITY",
-        },
-      ];
-
-      const allSuggestions: Location[] = [
-        ...airportSuggestions.map((airport) => ({
-          ...airport,
-          type: "AIRPORT" as const,
-        })),
-        ...citySuggestions.filter(
-          (city) =>
-            city.name.toLowerCase().includes(query.toLowerCase()) ||
-            city.city.toLowerCase().includes(query.toLowerCase())
-        ),
-      ];
-
-      // Filter based on search mode
-      let filteredSuggestions = allSuggestions;
-      if (searchMode === "AIRPORT") {
-        filteredSuggestions = allSuggestions.filter(
-          (loc) => loc.type === "AIRPORT"
-        );
-      } else if (searchMode === "CITY") {
-        filteredSuggestions = allSuggestions.filter(
-          (loc) => loc.type === "CITY"
-        );
+  const fetchLocationSuggestions = useCallback(
+    async (query: string, type: "origin" | "destination") => {
+      if (query.length < 2) {
+        if (type === "origin") setOriginSuggestions([]);
+        else setDestinationSuggestions([]);
+        return;
       }
 
-      // Remove duplicates and limit results
-      const uniqueSuggestions = Array.from(
-        new Map(
-          filteredSuggestions.map((item) => [item.iataCode, item])
-        ).values()
-      ).slice(0, 8);
+      if (type === "origin") setFetchingOrigin(true);
+      else setFetchingDestination(true);
 
-      if (type === "origin") setOriginSuggestions(uniqueSuggestions);
-      else setDestinationSuggestions(uniqueSuggestions);
-    } catch (error) {
-      console.error(`Failed to fetch ${type} suggestions:`, error);
-      if (type === "origin") setOriginSuggestions([]);
-      else setDestinationSuggestions([]);
-    } finally {
-      if (type === "origin") setFetchingOrigin(false);
-      else setFetchingDestination(false);
-    }
-  };
+      try {
+        // For now, use airport suggestions but extend to include cities
+        const airportSuggestions = await flightApi.getAirportSuggestions(query);
 
-  // Debounced location suggestions
-  const debounce = (func: Function, delay: number) => {
-    let timeoutId: NodeJS.Timeout;
-    return (...args: any[]) => {
-      clearTimeout(timeoutId);
-      timeoutId = setTimeout(() => func(...args), delay);
-    };
-  };
+        // Add some city examples for demonstration
+        const citySuggestions: Location[] = [
+          {
+            iataCode: "NYC",
+            name: "New York City",
+            city: "New York",
+            country: "USA",
+            type: "CITY",
+          },
+          {
+            iataCode: "LON",
+            name: "London",
+            city: "London",
+            country: "UK",
+            type: "CITY",
+          },
+          {
+            iataCode: "PAR",
+            name: "Paris",
+            city: "Paris",
+            country: "France",
+            type: "CITY",
+          },
+          {
+            iataCode: "TYO",
+            name: "Tokyo",
+            city: "Tokyo",
+            country: "Japan",
+            type: "CITY",
+          },
+          {
+            iataCode: "SYD",
+            name: "Sydney",
+            city: "Sydney",
+            country: "Australia",
+            type: "CITY",
+          },
+        ];
 
-  const debouncedOriginFetch = React.useCallback(
-    debounce((query: string) => fetchLocationSuggestions(query, "origin"), 300),
+        const allSuggestions: Location[] = [
+          ...airportSuggestions.map((airport) => ({
+            ...airport,
+            type: "AIRPORT" as const,
+          })),
+          ...citySuggestions.filter(
+            (city) =>
+              city.name.toLowerCase().includes(query.toLowerCase()) ||
+              city.city.toLowerCase().includes(query.toLowerCase())
+          ),
+        ];
+
+        // Filter based on search mode
+        let filteredSuggestions = allSuggestions;
+        if (searchMode === "AIRPORT") {
+          filteredSuggestions = allSuggestions.filter(
+            (loc) => loc.type === "AIRPORT"
+          );
+        } else if (searchMode === "CITY") {
+          filteredSuggestions = allSuggestions.filter(
+            (loc) => loc.type === "CITY"
+          );
+        }
+
+        // Remove duplicates and limit results
+        const uniqueSuggestions = Array.from(
+          new Map(
+            filteredSuggestions.map((item) => [item.iataCode, item])
+          ).values()
+        ).slice(0, 8);
+
+        if (type === "origin") setOriginSuggestions(uniqueSuggestions);
+        else setDestinationSuggestions(uniqueSuggestions);
+      } catch (error) {
+        console.error(`Failed to fetch ${type} suggestions:`, error);
+        if (type === "origin") setOriginSuggestions([]);
+        else setDestinationSuggestions([]);
+      } finally {
+        if (type === "origin") setFetchingOrigin(false);
+        else setFetchingDestination(false);
+      }
+    },
     [searchMode]
   );
 
-  const debouncedDestinationFetch = React.useCallback(
-    debounce(
-      (query: string) => fetchLocationSuggestions(query, "destination"),
-      300
-    ),
-    [searchMode]
+  // Debounced location suggestions
+  const debouncedOriginFetch = useCallback(
+    (query: string) => {
+      const timeoutId = setTimeout(() => {
+        fetchLocationSuggestions(query, "origin");
+      }, 300);
+      return () => clearTimeout(timeoutId);
+    },
+    [fetchLocationSuggestions]
+  );
+
+  const debouncedDestinationFetch = useCallback(
+    (query: string) => {
+      const timeoutId = setTimeout(() => {
+        fetchLocationSuggestions(query, "destination");
+      }, 300);
+      return () => clearTimeout(timeoutId);
+    },
+    [fetchLocationSuggestions]
   );
 
   const handleOriginChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const value = e.target.value;
     setSearchParams({ origin: value });
-    debouncedOriginFetch(value);
+    const cleanup = debouncedOriginFetch(value);
+    return cleanup;
   };
 
   const handleDestinationChange = async (
@@ -272,7 +275,8 @@ export const FlightSearchLg: React.FC = () => {
   ) => {
     const value = e.target.value;
     setSearchParams({ destination: value });
-    debouncedDestinationFetch(value);
+    const cleanup = debouncedDestinationFetch(value);
+    return cleanup;
   };
 
   const selectLocation = (
@@ -357,7 +361,12 @@ export const FlightSearchLg: React.FC = () => {
         returnDate: returnDate.toISOString().split("T")[0],
       });
     }
-  }, [searchParams.tripType, searchParams.departureDate]);
+  }, [
+    searchParams.tripType,
+    searchParams.departureDate,
+    searchParams.returnDate,
+    setSearchParams,
+  ]);
 
   return (
     <div className="xl:p-6 lg:p-8 md:bg-white rounded-[30px] scale-[0.90] shadow-xl w-full max-w-6xl mx-auto ">
@@ -382,24 +391,24 @@ export const FlightSearchLg: React.FC = () => {
             <div className="flex bg-gray-100 rounded-lg p-1">
               {[
                 {
-                  mode: "ANY",
+                  mode: "ANY" as const,
                   label: "Any",
                   icon: <Globe className="h-3 w-3" />,
                 },
                 {
-                  mode: "AIRPORT",
+                  mode: "AIRPORT" as const,
                   label: "Airports",
                   icon: <Plane className="h-3 w-3" />,
                 },
                 {
-                  mode: "CITY",
+                  mode: "CITY" as const,
                   label: "Cities",
                   icon: <Building className="h-3 w-3" />,
                 },
               ].map(({ mode, label, icon }) => (
                 <button
                   key={mode}
-                  onClick={() => setSearchMode(mode as any)}
+                  onClick={() => setSearchMode(mode)}
                   className={`px-3 py-1.5 text-sm font-medium rounded-md transition-colors flex items-center gap-1.5 ${
                     searchMode === mode
                       ? "bg-white text-blue-600 shadow-sm"
@@ -730,21 +739,21 @@ export const FlightSearchLg: React.FC = () => {
                 <div className="space-y-6">
                   {[
                     {
-                      key: "adults",
+                      key: "adults" as const,
                       label: "Adults",
                       description: "12+ years",
                       icon: "👤",
                       value: searchParams.passengers.adults,
                     },
                     {
-                      key: "children",
+                      key: "children" as const,
                       label: "Children",
                       description: "2-11 years",
                       icon: "👧",
                       value: searchParams.passengers.children,
                     },
                     {
-                      key: "infants",
+                      key: "infants" as const,
                       label: "Infants",
                       description: "Under 2 years",
                       icon: "👶",
@@ -840,7 +849,7 @@ export const FlightSearchLg: React.FC = () => {
                   <button
                     key={cabin.value}
                     onClick={() => {
-                      setSearchParams({ cabinClass: cabin.value as any });
+                      setSearchParams({ cabinClass: cabin.value });
                       setShowCabinClass(false);
                     }}
                     className={`w-full text-left px-6 py-4 hover:bg-blue-50 transition-colors border-b border-gray-100 last:border-b-0 ${
