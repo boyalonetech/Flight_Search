@@ -126,7 +126,7 @@ export const BookingsPage: React.FC = () => {
   return (
     <>
       <Header />
-      <div className="min-h-screen bg-surface py-8">
+      <div className="min-h-screen bg-surface py-8 mt-20 ">
         <div className="container mx-auto px-4">
           <div className="max-w-6xl mx-auto">
             {/* Header */}

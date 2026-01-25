@@ -741,6 +741,12 @@ const FiltersBottomSheet = React.memo(
       setLocalFilters(defaultFilters);
     }, [resetFilters]);
 
+    // Add a cleanup effect to handle sheet close
+    useEffect(() => {
+      // Update local filters when the filters prop changes (when sheet opens)
+      setLocalFilters(filters);
+    }, [filters]);
+
     return (
       <BottomSheetContainer onClose={onClose} maxHeight="90vh">
         {/* Header */}
@@ -759,9 +765,7 @@ const FiltersBottomSheet = React.memo(
             </div>
             <div className="flex items-center gap-2">
               <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
+                onClick={() => {
                   handleReset();
                 }}
                 className="px-3 py-1.5 text-sm text-red-600 bg-red-50 rounded-lg hover:bg-red-100 transition-colors"
@@ -769,9 +773,7 @@ const FiltersBottomSheet = React.memo(
                 Clear All
               </button>
               <button
-                onClick={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
+                onClick={() => {
                   onClose();
                 }}
                 className="p-2 rounded-full hover:bg-gray-100 transition-colors"
@@ -803,8 +805,6 @@ const FiltersBottomSheet = React.memo(
                 max={maxPrice}
                 value={localFilters.maxPrice}
                 onChange={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
                   setLocalFilters((prev) => ({
                     ...prev,
                     maxPrice: parseInt(e.target.value),
@@ -829,9 +829,7 @@ const FiltersBottomSheet = React.memo(
               {stopOptions.map((stop) => (
                 <button
                   key={stop.value}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
+                  onClick={() => {
                     handleStopToggle(stop.value);
                   }}
                   className={`flex flex-col items-center p-3 rounded-xl transition-colors ${
@@ -864,9 +862,7 @@ const FiltersBottomSheet = React.memo(
                     <input
                       type="checkbox"
                       checked={localFilters.airlines.includes(airline)}
-                      onChange={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
+                      onChange={() => {
                         handleAirlineToggle(airline);
                       }}
                       className="h-5 w-5 text-blue-600 border-gray-300 rounded focus:ring-blue-500"
@@ -895,8 +891,6 @@ const FiltersBottomSheet = React.memo(
                 max={Math.ceil(maxDuration / 60)}
                 value={Math.ceil(localFilters.duration.max / 60)}
                 onChange={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
                   setLocalFilters((prev) => ({
                     ...prev,
                     duration: {
@@ -927,8 +921,6 @@ const FiltersBottomSheet = React.memo(
                   type="time"
                   value={localFilters.departureTime.start}
                   onChange={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
                     setLocalFilters((prev) => ({
                       ...prev,
                       departureTime: {
@@ -946,8 +938,6 @@ const FiltersBottomSheet = React.memo(
                   type="time"
                   value={localFilters.departureTime.end}
                   onChange={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
                     setLocalFilters((prev) => ({
                       ...prev,
                       departureTime: {
@@ -965,9 +955,7 @@ const FiltersBottomSheet = React.memo(
               {timeSlots.map((slot) => (
                 <button
                   key={slot.label}
-                  onClick={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
+                  onClick={() => {
                     setLocalFilters((prev) => ({
                       ...prev,
                       departureTime: {
@@ -995,9 +983,7 @@ const FiltersBottomSheet = React.memo(
         <div className="p-6 border-t border-gray-100">
           <div className="flex gap-3">
             <button
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
+              onClick={() => {
                 handleReset();
               }}
               className="flex-1 py-3 border-2 border-gray-300 text-gray-700 rounded-xl font-semibold hover:bg-gray-50 transition-colors"
@@ -1005,9 +991,7 @@ const FiltersBottomSheet = React.memo(
               Reset
             </button>
             <button
-              onClick={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
+              onClick={() => {
                 handleApply();
               }}
               className="flex-1 py-3 bg-blue-600 text-white rounded-xl font-semibold hover:bg-blue-700 transition-colors"
@@ -1020,7 +1004,6 @@ const FiltersBottomSheet = React.memo(
     );
   }
 );
-
 // Helper function to create default filters
 const createDefaultFilters = (): SearchFilters => ({
   maxPrice: 5000,
@@ -1106,11 +1089,9 @@ export const FlightSearch: React.FC = React.memo(() => {
   }, [closeAllSheets]);
 
   const handleSearch = useCallback(async () => {
-
     // Move to the search screen
     window.location.href = "#results";
 
-    
     if (!searchParams.origin || !searchParams.destination) {
       setError("Please enter origin and destination");
       return;

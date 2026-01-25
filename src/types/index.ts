@@ -108,11 +108,17 @@ export interface FlightDetails {
 export interface FlightFilters {
   minPrice: number;
   maxPrice: number;
-  airlines: string[];
   stops: number[];
-  sortBy?: string;
+  airlines: string[];
+  duration: {
+    min: number; // Add this
+    max: number;
+  };
+  departureTime: {
+    start: string;
+    end: string;
+  };
 }
-
 export interface FlightOffer {
   id: string;
   price: {

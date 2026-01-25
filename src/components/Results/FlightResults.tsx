@@ -13,7 +13,6 @@ import {
   Calendar,
   Wallet,
   ChevronDown,
-  SlidersHorizontal,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FlightDetailsModal } from "../Modals/FlightModal";
@@ -24,13 +23,14 @@ interface FlightResultsProps {
   onViewDetails: (flight: FlightOffer) => void;
 }
 
-// Define filter interface
+// Define filter interface - UPDATED to match SearchFilters
 interface FlightFilters {
   minPrice: number;
   maxPrice: number;
   stops: number[];
   airlines: string[];
   duration: {
+    min: number; // Added min property
     max: number;
   };
   departureTime: {
@@ -197,7 +197,21 @@ const MobileFiltersContent: React.FC<{
   onClose: () => void;
 }> = ({ filters, onApplyFilters, onClose }) => {
   const { flights, resetFilters } = useFlightStore();
-  const [localFilters, setLocalFilters] = useState<FlightFilters>(filters);
+  // Initialize localFilters with proper structure including duration.min
+  const [localFilters, setLocalFilters] = useState<FlightFilters>(() => ({
+    minPrice: filters.minPrice || 0,
+    maxPrice: filters.maxPrice || 5000,
+    stops: filters.stops || [0, 1, 2],
+    airlines: filters.airlines || [],
+    duration: {
+      min: filters.duration?.min || 0, // Ensure min is included
+      max: filters.duration?.max || 1440,
+    },
+    departureTime: {
+      start: filters.departureTime?.start || "00:00",
+      end: filters.departureTime?.end || "23:59",
+    },
+  }));
   const [expandedSections, setExpandedSections] = useState<
     Record<string, boolean>
   >({
@@ -243,7 +257,7 @@ const MobileFiltersContent: React.FC<{
       maxPrice: 5000,
       stops: [0, 1, 2],
       airlines: [],
-      duration: { max: 1440 },
+      duration: { min: 0, max: 1440 }, // Include min here
       departureTime: { start: "00:00", end: "23:59" },
     });
   };
@@ -380,7 +394,7 @@ const MobileFiltersContent: React.FC<{
           </FilterSection>
         )}
 
-        {/* Duration */}
+        {/* Duration - UPDATED to handle min property */}
         <FilterSection title="Max Duration" sectionKey="duration">
           <div className="px-1">
             <div className="relative pt-6 pb-2">
@@ -843,19 +857,20 @@ export const FlightResults: React.FC<FlightResultsProps> = ({
     return () => window.removeEventListener("resize", checkMobile);
   }, []);
 
-  // Filter flights
+  // Filter flights - UPDATED to include duration.min check
   const filteredFlights = flights.filter((flight) => {
     const matchesPrice =
-      flight.price.amount >= filters.minPrice &&
-      flight.price.amount <= filters.maxPrice;
-    const matchesStops = filters.stops.includes(flight.stops);
+      flight.price.amount >= (filters.minPrice || 0) &&
+      flight.price.amount <= (filters.maxPrice || 5000);
+    const matchesStops = (filters.stops || []).includes(flight.stops);
     const matchesAirline =
-      filters.airlines.length === 0 ||
+      (filters.airlines || []).length === 0 ||
       flight.segments.some((segment) =>
-        filters.airlines.includes(segment.airline.name)
+        (filters.airlines || []).includes(segment.airline.name)
       );
     const matchesDuration =
-      !filters.duration?.max || flight.duration <= filters.duration.max;
+      flight.duration >= (filters.duration?.min || 0) && // Check min duration
+      flight.duration <= (filters.duration?.max || 1440);
 
     const matchesDepartureTime = () => {
       if (!filters.departureTime) return true;
@@ -934,8 +949,23 @@ export const FlightResults: React.FC<FlightResultsProps> = ({
     onSelectFlight(flight);
   };
 
+  // FIXED: Ensure proper filter structure before applying
   const handleApplyFilters = (newFilters: FlightFilters) => {
-    setFilters(newFilters);
+    const completeFilters = {
+      minPrice: newFilters.minPrice || 0,
+      maxPrice: newFilters.maxPrice || 5000,
+      stops: newFilters.stops || [0, 1, 2],
+      airlines: newFilters.airlines || [],
+      duration: {
+        min: newFilters.duration?.min || 0, // Ensure min is included
+        max: newFilters.duration?.max || 1440,
+      },
+      departureTime: {
+        start: newFilters.departureTime?.start || "00:00",
+        end: newFilters.departureTime?.end || "23:59",
+      },
+    };
+    setFilters(completeFilters);
   };
 
   return (
@@ -943,7 +973,13 @@ export const FlightResults: React.FC<FlightResultsProps> = ({
       {/* Mobile Header */}
       <MobileHeader
         sortedFlightsLength={sortedFlights.length}
-        filters={filters}
+        filters={{
+          ...filters,
+          duration: {
+            min: filters.duration?.min || 0, // Ensure min is included for display
+            max: filters.duration?.max || 1440,
+          },
+        }}
         onShowSortSheet={() => setShowSortSheet(true)}
         onShowFiltersSheet={() => setShowFiltersSheet(true)}
       />
@@ -1101,7 +1137,13 @@ export const FlightResults: React.FC<FlightResultsProps> = ({
       <MobileFiltersSheet
         isOpen={showFiltersSheet}
         onClose={() => setShowFiltersSheet(false)}
-        filters={filters}
+        filters={{
+          ...filters,
+          duration: {
+            min: filters.duration?.min || 0, // Ensure min is included
+            max: filters.duration?.max || 1440,
+          },
+        }}
         onApplyFilters={handleApplyFilters}
       />
       <MobileSortSheet

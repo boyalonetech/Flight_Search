@@ -162,7 +162,7 @@ export const Layout: React.FC = () => {
         onComplete={handleBookingComplete}
       />
 
-      <Footer />
+      {/* <Footer /> */}
     </div>
   );
 };
