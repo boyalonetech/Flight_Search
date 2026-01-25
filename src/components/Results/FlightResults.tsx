@@ -12,6 +12,8 @@ import {
   Check,
   Calendar,
   Wallet,
+  ChevronDown,
+  SlidersHorizontal,
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { FlightDetailsModal } from "../Modals/FlightModal";
@@ -28,6 +30,13 @@ interface FlightFilters {
   maxPrice: number;
   stops: number[];
   airlines: string[];
+  duration: {
+    max: number;
+  };
+  departureTime: {
+    start: string;
+    end: string;
+  };
 }
 
 // Define mobile header props interface
@@ -36,80 +45,89 @@ interface MobileHeaderProps {
   filters: FlightFilters;
   onShowSortSheet: () => void;
   onShowFiltersSheet: () => void;
-  onApplyFilters: (filters: FlightFilters) => void;
 }
 
-// Mobile Header Component - MOVED OUTSIDE
+// Mobile Header Component
 const MobileHeader: React.FC<MobileHeaderProps> = ({
   sortedFlightsLength,
   filters,
   onShowSortSheet,
   onShowFiltersSheet,
-  onApplyFilters,
-}) => (
-  <div className="sticky top-0 z-40 bg-white border-b border-gray-200 p-4 mb-4 md:hidden">
-    <div className="flex items-center justify-between">
-      <div>
-        <h1 className="text-xl font-bold text-gray-900">Flights</h1>
-        <p className="text-sm text-gray-600">
-          {sortedFlightsLength} flight{sortedFlightsLength !== 1 ? "s" : ""}
-        </p>
+}) => {
+  const { resetFilters } = useFlightStore();
+
+  return (
+    <div className="sticky top-0 z-40 bg-white border-b border-gray-200 p-4 mb-4 md:hidden">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-bold text-gray-900">Flights</h1>
+          <p className="text-sm text-gray-600">
+            {sortedFlightsLength} flight{sortedFlightsLength !== 1 ? "s" : ""}
+          </p>
+        </div>
+        <div className="flex items-center gap-2">
+          <button
+            onClick={onShowSortSheet}
+            className="flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-xl"
+          >
+            <Filter className="h-4 w-4" />
+            <span className="text-sm font-medium">Sort</span>
+          </button>
+          <button
+            onClick={onShowFiltersSheet}
+            className="flex items-center gap-2 px-3 py-2 bg-blue-600 text-white rounded-xl"
+          >
+            <span className="text-sm font-medium">Filter</span>
+            {Object.values(filters).some((v) =>
+              Array.isArray(v) ? v.length > 0 : v !== 0
+            ) && (
+              <span className="h-5 w-5 bg-white text-blue-600 rounded-full text-xs flex items-center justify-center">
+                !
+              </span>
+            )}
+          </button>
+        </div>
       </div>
-      <div className="flex items-center gap-2">
-        <button
-          onClick={onShowSortSheet}
-          className="flex items-center gap-2 px-3 py-2 border border-gray-300 rounded-xl"
-        >
-          <Filter className="h-4 w-4" />
-          <span className="text-sm font-medium">Sort</span>
-        </button>
-        <button
-          onClick={onShowFiltersSheet}
-          className="flex items-center gap-2 px-3 py-2 bg-blue-600 text-white rounded-xl"
-        >
-          <span className="text-sm font-medium">Filter</span>
-          {Object.values(filters).some((v) =>
-            Array.isArray(v) ? v.length > 0 : v !== 0
-          ) && (
-            <span className="h-5 w-5 bg-white text-blue-600 rounded-full text-xs flex items-center justify-center">
-              !
+
+      {/* Active Filters */}
+      {(filters.maxPrice < 5000 ||
+        filters.stops.length < 3 ||
+        filters.airlines.length > 0) && (
+        <div className="flex flex-wrap gap-2 mt-3">
+          {filters.maxPrice < 5000 && (
+            <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
+              Up to ${filters.maxPrice}
+              <button onClick={() => resetFilters()} className="ml-1">
+                <X className="h-3 w-3" />
+              </button>
             </span>
           )}
-        </button>
-      </div>
+          {filters.stops.length < 3 && (
+            <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
+              {filters.stops.length === 1
+                ? filters.stops[0] === 0
+                  ? "Direct only"
+                  : `${filters.stops[0]} stop`
+                : `${filters.stops.length} stop types`}
+              <button onClick={() => resetFilters()} className="ml-1">
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          )}
+          {filters.airlines.length > 0 && filters.airlines.length < 5 && (
+            <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
+              {filters.airlines.length} airline
+              {filters.airlines.length > 1 ? "s" : ""}
+              <button onClick={() => resetFilters()} className="ml-1">
+                <X className="h-3 w-3" />
+              </button>
+            </span>
+          )}
+        </div>
+      )}
     </div>
-
-    {/* Active Filters */}
-    {(filters.maxPrice < 5000 || filters.stops.length < 3) && (
-      <div className="flex flex-wrap gap-2 mt-3">
-        {filters.maxPrice < 5000 && (
-          <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
-            Up to ${filters.maxPrice}
-            <button
-              onClick={() => onApplyFilters({ ...filters, maxPrice: 5000 })}
-            >
-              <X className="h-3 w-3" />
-            </button>
-          </span>
-        )}
-        {filters.stops.length < 3 && (
-          <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-800 rounded-full text-sm">
-            {filters.stops.length === 1
-              ? filters.stops[0] === 0
-                ? "Direct only"
-                : `${filters.stops[0]} stop`
-              : `${filters.stops.length} stop types`}
-            <button
-              onClick={() => onApplyFilters({ ...filters, stops: [0, 1, 2] })}
-            >
-              <X className="h-3 w-3" />
-            </button>
-          </span>
-        )}
-      </div>
-    )}
-  </div>
-);
+  );
+};
 
 // Mobile Bottom Sheet Component
 const BottomSheet: React.FC<{
@@ -139,12 +157,11 @@ const BottomSheet: React.FC<{
             transition={{ type: "spring", damping: 25 }}
             className="fixed bottom-0 left-0 right-0 z-50 md:hidden"
           >
-            {/* Drag Handle */}
-
-            {/* Sheet Content */}
             <div className="bg-white rounded-t-2xl shadow-2xl max-h-[85vh] overflow-hidden">
-              {/* Header */}
+              {/* Drag Handle */}
               <div className="mx-auto w-12 h-1.5 bg-gray-300 rounded-full mt-2 mb-1" />
+
+              {/* Header */}
               <div className="sticky top-0 bg-white border-b border-gray-200 p-4">
                 <div className="flex items-center justify-between">
                   <h3 className="font-bold text-lg text-gray-900">{title}</h3>
@@ -173,14 +190,47 @@ const BottomSheet: React.FC<{
   );
 };
 
-// Mobile Filters Bottom Sheet
-const MobileFiltersSheet: React.FC<{
-  isOpen: boolean;
-  onClose: () => void;
+// Mobile Filters Component (Integrated from the second code)
+const MobileFiltersContent: React.FC<{
   filters: FlightFilters;
   onApplyFilters: (filters: FlightFilters) => void;
-}> = ({ isOpen, onClose, filters, onApplyFilters }) => {
+  onClose: () => void;
+}> = ({ filters, onApplyFilters, onClose }) => {
+  const { flights, resetFilters } = useFlightStore();
   const [localFilters, setLocalFilters] = useState<FlightFilters>(filters);
+  const [expandedSections, setExpandedSections] = useState<
+    Record<string, boolean>
+  >({
+    price: true,
+    stops: true,
+    airlines: false,
+    duration: true,
+    departure: false,
+  });
+
+  const airlines = Array.from(
+    new Set(
+      flights.flatMap((flight) =>
+        flight.segments.map((segment) => segment.airline.name)
+      )
+    )
+  );
+
+  const maxPrice = Math.max(...flights.map((f) => f.price.amount), 5000);
+  const maxDuration = Math.max(...flights.map((f) => f.duration), 1440);
+
+  const stopOptions = [
+    { value: 0, label: "Non-stop" },
+    { value: 1, label: "1 stop" },
+    { value: 2, label: "2+ stops" },
+  ];
+
+  const toggleSection = (section: string) => {
+    setExpandedSections((prev) => ({
+      ...prev,
+      [section]: !prev[section],
+    }));
+  };
 
   const handleApply = () => {
     onApplyFilters(localFilters);
@@ -191,85 +241,125 @@ const MobileFiltersSheet: React.FC<{
     setLocalFilters({
       minPrice: 0,
       maxPrice: 5000,
-      airlines: [],
       stops: [0, 1, 2],
+      airlines: [],
+      duration: { max: 1440 },
+      departureTime: { start: "00:00", end: "23:59" },
     });
   };
 
+  const FilterSection = ({
+    title,
+    sectionKey,
+    children,
+  }: {
+    title: string;
+    sectionKey: string;
+    children: React.ReactNode;
+  }) => (
+    <div className="border-b border-gray-200 last:border-b-0">
+      <button
+        onClick={() => toggleSection(sectionKey)}
+        className="w-full py-4 flex items-center justify-between touch-manipulation"
+      >
+        <h3 className="text-base font-semibold text-gray-900">{title}</h3>
+        {expandedSections[sectionKey] ? (
+          <ChevronUp className="h-5 w-5 text-gray-500" />
+        ) : (
+          <ChevronDown className="h-5 w-5 text-gray-500" />
+        )}
+      </button>
+      {expandedSections[sectionKey] && <div className="pb-4">{children}</div>}
+    </div>
+  );
+
   return (
-    <BottomSheet isOpen={isOpen} onClose={onClose} title="Filters">
-      <div className="p-4 space-y-6">
-        {/* Price Range */}
-        <div>
-          <div className="flex items-center justify-between mb-4">
-            <h4 className="font-semibold text-gray-900">Price Range</h4>
-            <span className="text-sm text-gray-600">
-              ${localFilters.minPrice} - ${localFilters.maxPrice}
+    <div className="p-6">
+      <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center space-x-3">
+          <Filter className="h-6 w-6 text-blue-600" />
+          <h2 className="text-xl font-bold text-gray-900">Filters</h2>
+          {localFilters.stops.length > 0 ||
+          localFilters.airlines.length > 0 ||
+          localFilters.maxPrice < maxPrice ? (
+            <span className="bg-blue-600 text-white text-xs font-medium px-2 py-1 rounded-full">
+              Active
             </span>
-          </div>
-          <div className="space-y-4">
-            <input
-              type="range"
-              min="0"
-              max="5000"
-              step="100"
-              value={localFilters.maxPrice}
-              onChange={(e) =>
-                setLocalFilters({
-                  ...localFilters,
-                  maxPrice: parseInt(e.target.value),
-                })
-              }
-              className="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
-            />
-            <div className="flex justify-between text-sm text-gray-500">
-              <span>$0</span>
-              <span>$2500</span>
-              <span>$5000</span>
+          ) : null}
+        </div>
+        <button
+          onClick={handleReset}
+          className="text-blue-600 text-sm font-medium flex items-center space-x-1 touch-manipulation"
+        >
+          <X className="h-4 w-4" />
+          <span>Clear all</span>
+        </button>
+      </div>
+
+      <div className="space-y-1">
+        {/* Price Range */}
+        <FilterSection title="Price Range" sectionKey="price">
+          <div className="px-1">
+            <div className="relative pt-6 pb-2">
+              <input
+                type="range"
+                min="0"
+                max={maxPrice}
+                value={localFilters.maxPrice}
+                onChange={(e) =>
+                  setLocalFilters({
+                    ...localFilters,
+                    maxPrice: parseInt(e.target.value),
+                  })
+                }
+                className="w-full h-1.5 bg-gray-300 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:h-6 [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-blue-600 [&::-webkit-slider-thumb]:border-4 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow-lg"
+              />
+            </div>
+            <div className="flex justify-between items-center mt-4">
+              <div className="text-sm text-gray-600">$0</div>
+              <div className="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium">
+                Up to ${localFilters.maxPrice}
+              </div>
+              <div className="text-sm text-gray-600">${maxPrice}</div>
             </div>
           </div>
-        </div>
+        </FilterSection>
 
         {/* Stops */}
-        <div>
-          <h4 className="font-semibold text-gray-900 mb-4">Stops</h4>
-          <div className="grid grid-cols-3 gap-2">
-            {[
-              { value: 0, label: "Direct" },
-              { value: 1, label: "1 Stop" },
-              { value: 2, label: "2+ Stops" },
-            ].map((stop) => (
-              <button
+        <FilterSection title="Stops" sectionKey="stops">
+          <div className="space-y-3">
+            {stopOptions.map((stop) => (
+              <label
                 key={stop.value}
-                onClick={() => {
-                  const newStops = localFilters.stops.includes(stop.value)
-                    ? localFilters.stops.filter((s) => s !== stop.value)
-                    : [...localFilters.stops, stop.value];
-                  setLocalFilters({ ...localFilters, stops: newStops });
-                }}
-                className={`py-3 rounded-xl text-center ${
-                  localFilters.stops.includes(stop.value)
-                    ? "bg-blue-600 text-white"
-                    : "bg-gray-100 text-gray-700"
-                }`}
+                className="flex items-center justify-between p-3 rounded-lg border border-gray-300 hover:bg-gray-50 active:bg-gray-100 transition-colors touch-manipulation"
               >
-                {stop.label}
-              </button>
+                <span className="text-gray-900 font-medium">{stop.label}</span>
+                <input
+                  type="checkbox"
+                  checked={localFilters.stops.includes(stop.value)}
+                  onChange={(e) => {
+                    const newStops = e.target.checked
+                      ? [...localFilters.stops, stop.value]
+                      : localFilters.stops.filter((s) => s !== stop.value);
+                    setLocalFilters({ ...localFilters, stops: newStops });
+                  }}
+                  className="h-5 w-5 text-blue-600 border-gray-400 rounded focus:ring-2 focus:ring-blue-600 focus:ring-offset-2"
+                />
+              </label>
             ))}
           </div>
-        </div>
+        </FilterSection>
 
-        {/* Airlines (if available) */}
-        <div>
-          <h4 className="font-semibold text-gray-900 mb-4">Airlines</h4>
-          <div className="space-y-2">
-            {["Delta", "United", "American", "Lufthansa", "Emirates"].map(
-              (airline) => (
+        {/* Airlines */}
+        {airlines.length > 0 && (
+          <FilterSection title="Airlines" sectionKey="airlines">
+            <div className="max-h-60 overflow-y-auto -mr-4 pr-4">
+              {airlines.map((airline) => (
                 <label
                   key={airline}
-                  className="flex items-center justify-between p-3 bg-gray-50 rounded-xl"
+                  className="flex items-center justify-between p-3 rounded-lg border border-gray-300 hover:bg-gray-50 active:bg-gray-100 transition-colors mb-2 last:mb-0 touch-manipulation"
                 >
-                  <span className="text-gray-700">{airline}</span>
+                  <span className="text-gray-900 font-medium">{airline}</span>
                   <input
                     type="checkbox"
                     checked={localFilters.airlines.includes(airline)}
@@ -282,32 +372,119 @@ const MobileFiltersSheet: React.FC<{
                         airlines: newAirlines,
                       });
                     }}
-                    className="h-5 w-5 text-blue-600 rounded"
+                    className="h-5 w-5 text-blue-600 border-gray-400 rounded focus:ring-2 focus:ring-blue-600 focus:ring-offset-2"
                   />
                 </label>
-              )
-            )}
-          </div>
-        </div>
+              ))}
+            </div>
+          </FilterSection>
+        )}
 
-        {/* Actions */}
-        <div className="sticky bottom-0 bg-white pt-4 border-t border-gray-200">
-          <div className="grid grid-cols-2 gap-3">
-            <button
-              onClick={handleReset}
-              className="py-3 px-4 border-2 border-gray-300 text-gray-700 rounded-xl font-semibold"
-            >
-              Reset
-            </button>
-            <button
-              onClick={handleApply}
-              className="py-3 px-4 bg-blue-600 text-white rounded-xl font-semibold"
-            >
-              Apply Filters
-            </button>
+        {/* Duration */}
+        <FilterSection title="Max Duration" sectionKey="duration">
+          <div className="px-1">
+            <div className="relative pt-6 pb-2">
+              <input
+                type="range"
+                min="0"
+                max={Math.ceil(maxDuration / 60)}
+                value={Math.ceil(localFilters.duration.max / 60)}
+                onChange={(e) =>
+                  setLocalFilters({
+                    ...localFilters,
+                    duration: {
+                      ...localFilters.duration,
+                      max: parseInt(e.target.value) * 60,
+                    },
+                  })
+                }
+                className="w-full h-1.5 bg-gray-300 rounded-lg appearance-none cursor-pointer [&::-webkit-slider-thumb]:h-6 [&::-webkit-slider-thumb]:w-6 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-blue-600 [&::-webkit-slider-thumb]:border-4 [&::-webkit-slider-thumb]:border-white [&::-webkit-slider-thumb]:shadow-lg"
+              />
+            </div>
+            <div className="flex justify-between mt-4">
+              <span className="text-sm text-gray-600">0h</span>
+              <span className="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium">
+                Up to {Math.ceil(localFilters.duration.max / 60)}h
+              </span>
+              <span className="text-sm text-gray-600">
+                {Math.ceil(maxDuration / 60)}h
+              </span>
+            </div>
           </div>
-        </div>
+        </FilterSection>
+
+        {/* Departure Time */}
+        <FilterSection title="Departure Time" sectionKey="departure">
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-900 mb-2">
+                From
+              </label>
+              <input
+                type="time"
+                value={localFilters.departureTime.start}
+                onChange={(e) =>
+                  setLocalFilters({
+                    ...localFilters,
+                    departureTime: {
+                      ...localFilters.departureTime,
+                      start: e.target.value,
+                    },
+                  })
+                }
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg text-base bg-white focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-gray-900 mb-2">
+                To
+              </label>
+              <input
+                type="time"
+                value={localFilters.departureTime.end}
+                onChange={(e) =>
+                  setLocalFilters({
+                    ...localFilters,
+                    departureTime: {
+                      ...localFilters.departureTime,
+                      end: e.target.value,
+                    },
+                  })
+                }
+                className="w-full px-4 py-3 border border-gray-300 rounded-lg text-base bg-white focus:ring-2 focus:ring-blue-600 focus:border-transparent"
+              />
+            </div>
+          </div>
+        </FilterSection>
       </div>
+
+      {/* Apply Button */}
+      <div className="sticky bottom-0 bg-white border-t border-gray-200 pt-4 pb-6 mt-6 -mx-6 px-6">
+        <button
+          onClick={handleApply}
+          className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold text-base active:scale-[0.98] transition-transform touch-manipulation"
+        >
+          Show flights
+        </button>
+      </div>
+    </div>
+  );
+};
+
+// Mobile Filters Bottom Sheet
+const MobileFiltersSheet: React.FC<{
+  isOpen: boolean;
+  onClose: () => void;
+  filters: FlightFilters;
+  onApplyFilters: (filters: FlightFilters) => void;
+}> = ({ isOpen, onClose, filters, onApplyFilters }) => {
+  return (
+    <BottomSheet isOpen={isOpen} onClose={onClose} title="Filters">
+      <MobileFiltersContent
+        filters={filters}
+        onApplyFilters={onApplyFilters}
+        onClose={onClose}
+      />
     </BottomSheet>
   );
 };
@@ -391,7 +568,7 @@ const MobileFlightCard: React.FC<{
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
-      className="bg-white rounded-2xl shadow-sm border  border-gray-200 overflow-hidden mb-4"
+      className="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden mb-4"
     >
       {/* Header with Airline and Price */}
       <div className="p-4 border-b border-gray-100">
@@ -493,7 +670,7 @@ const MobileFlightCard: React.FC<{
   );
 };
 
-// Desktop Flight Card (Updated for Responsive)
+// Desktop Flight Card
 const DesktopFlightCard: React.FC<{
   flight: FlightOffer;
   onViewDetails: (flight: FlightOffer) => void;
@@ -645,7 +822,8 @@ const DesktopFlightCard: React.FC<{
 export const FlightResults: React.FC<FlightResultsProps> = ({
   onSelectFlight,
 }) => {
-  const { flights, filters, setSelectedFlight, setLoading } = useFlightStore();
+  const { flights, filters, setSelectedFlight, setLoading, setFilters } =
+    useFlightStore();
   const [selectedFlight, setSelectedFlightState] = useState<FlightOffer | null>(
     null
   );
@@ -676,7 +854,42 @@ export const FlightResults: React.FC<FlightResultsProps> = ({
       flight.segments.some((segment) =>
         filters.airlines.includes(segment.airline.name)
       );
-    return matchesPrice && matchesStops && matchesAirline;
+    const matchesDuration =
+      !filters.duration?.max || flight.duration <= filters.duration.max;
+
+    const matchesDepartureTime = () => {
+      if (!filters.departureTime) return true;
+      try {
+        const departureDate = new Date(flight.segments[0].departure.time);
+        const departureHour = departureDate.getHours();
+        const departureMinute = departureDate.getMinutes();
+        const departureTotalMinutes = departureHour * 60 + departureMinute;
+
+        const [startHour, startMin] = filters.departureTime.start
+          .split(":")
+          .map(Number);
+        const [endHour, endMin] = filters.departureTime.end
+          .split(":")
+          .map(Number);
+        const startTotalMinutes = startHour * 60 + startMin;
+        const endTotalMinutes = endHour * 60 + endMin;
+
+        return (
+          departureTotalMinutes >= startTotalMinutes &&
+          departureTotalMinutes <= endTotalMinutes
+        );
+      } catch {
+        return true;
+      }
+    };
+
+    return (
+      matchesPrice &&
+      matchesStops &&
+      matchesAirline &&
+      matchesDuration &&
+      matchesDepartureTime()
+    );
   });
 
   // Sort flights
@@ -722,7 +935,7 @@ export const FlightResults: React.FC<FlightResultsProps> = ({
   };
 
   const handleApplyFilters = (newFilters: FlightFilters) => {
-    useFlightStore.getState().setFilters(newFilters);
+    setFilters(newFilters);
   };
 
   return (
@@ -733,7 +946,6 @@ export const FlightResults: React.FC<FlightResultsProps> = ({
         filters={filters}
         onShowSortSheet={() => setShowSortSheet(true)}
         onShowFiltersSheet={() => setShowFiltersSheet(true)}
-        onApplyFilters={handleApplyFilters}
       />
 
       {/* Desktop Header */}
