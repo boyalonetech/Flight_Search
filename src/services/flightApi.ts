@@ -605,7 +605,7 @@ export class FlightApiService {
         ],
         sources: ["GDS"],
         searchCriteria: {
-          maxFlightOffers: 10,
+          maxFlightOffers: 50,
         },
       };
 

@@ -47,6 +47,37 @@ interface MobileHeaderProps {
   onShowFiltersSheet: () => void;
 }
 
+// FilterSection Component - MOVED OUTSIDE OF RENDER
+interface FilterSectionProps {
+  title: string;
+  sectionKey: string;
+  children: React.ReactNode;
+  isExpanded: boolean;
+  onToggle: () => void;
+}
+
+const FilterSection: React.FC<FilterSectionProps> = ({
+  title,
+  children,
+  isExpanded,
+  onToggle,
+}) => (
+  <div className="border-b border-gray-200 last:border-b-0">
+    <button
+      onClick={onToggle}
+      className="w-full py-4 flex items-center justify-between touch-manipulation"
+    >
+      <h3 className="text-base font-semibold text-gray-900">{title}</h3>
+      {isExpanded ? (
+        <ChevronUp className="h-5 w-5 text-gray-500" />
+      ) : (
+        <ChevronDown className="h-5 w-5 text-gray-500" />
+      )}
+    </button>
+    {isExpanded && <div className="pb-4">{children}</div>}
+  </div>
+);
+
 // Mobile Header Component
 const MobileHeader: React.FC<MobileHeaderProps> = ({
   sortedFlightsLength,
@@ -57,7 +88,7 @@ const MobileHeader: React.FC<MobileHeaderProps> = ({
   const { resetFilters } = useFlightStore();
 
   return (
-    <div className="sticky top-0 z-40 bg-white border-b border-gray-200 p-4 mb-4 md:hidden">
+    <div className="sticky top-0  bg-white border-b border-gray-200 p-4 mb-4 md:hidden">
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl font-bold text-gray-900">Flights</h1>
@@ -196,7 +227,7 @@ const MobileFiltersContent: React.FC<{
   onApplyFilters: (filters: FlightFilters) => void;
   onClose: () => void;
 }> = ({ filters, onApplyFilters, onClose }) => {
-  const { flights, resetFilters } = useFlightStore();
+  const { flights } = useFlightStore();
   // Initialize localFilters with proper structure including duration.min
   const [localFilters, setLocalFilters] = useState<FlightFilters>(() => ({
     minPrice: filters.minPrice || 0,
@@ -262,31 +293,6 @@ const MobileFiltersContent: React.FC<{
     });
   };
 
-  const FilterSection = ({
-    title,
-    sectionKey,
-    children,
-  }: {
-    title: string;
-    sectionKey: string;
-    children: React.ReactNode;
-  }) => (
-    <div className="border-b border-gray-200 last:border-b-0">
-      <button
-        onClick={() => toggleSection(sectionKey)}
-        className="w-full py-4 flex items-center justify-between touch-manipulation"
-      >
-        <h3 className="text-base font-semibold text-gray-900">{title}</h3>
-        {expandedSections[sectionKey] ? (
-          <ChevronUp className="h-5 w-5 text-gray-500" />
-        ) : (
-          <ChevronDown className="h-5 w-5 text-gray-500" />
-        )}
-      </button>
-      {expandedSections[sectionKey] && <div className="pb-4">{children}</div>}
-    </div>
-  );
-
   return (
     <div className="p-6">
       <div className="flex items-center justify-between mb-6">
@@ -312,7 +318,12 @@ const MobileFiltersContent: React.FC<{
 
       <div className="space-y-1">
         {/* Price Range */}
-        <FilterSection title="Price Range" sectionKey="price">
+        <FilterSection
+          title="Price Range"
+          sectionKey="price"
+          isExpanded={expandedSections.price}
+          onToggle={() => toggleSection("price")}
+        >
           <div className="px-1">
             <div className="relative pt-6 pb-2">
               <input
@@ -340,7 +351,12 @@ const MobileFiltersContent: React.FC<{
         </FilterSection>
 
         {/* Stops */}
-        <FilterSection title="Stops" sectionKey="stops">
+        <FilterSection
+          title="Stops"
+          sectionKey="stops"
+          isExpanded={expandedSections.stops}
+          onToggle={() => toggleSection("stops")}
+        >
           <div className="space-y-3">
             {stopOptions.map((stop) => (
               <label
@@ -366,7 +382,12 @@ const MobileFiltersContent: React.FC<{
 
         {/* Airlines */}
         {airlines.length > 0 && (
-          <FilterSection title="Airlines" sectionKey="airlines">
+          <FilterSection
+            title="Airlines"
+            sectionKey="airlines"
+            isExpanded={expandedSections.airlines}
+            onToggle={() => toggleSection("airlines")}
+          >
             <div className="max-h-60 overflow-y-auto -mr-4 pr-4">
               {airlines.map((airline) => (
                 <label
@@ -395,7 +416,12 @@ const MobileFiltersContent: React.FC<{
         )}
 
         {/* Duration - UPDATED to handle min property */}
-        <FilterSection title="Max Duration" sectionKey="duration">
+        <FilterSection
+          title="Max Duration"
+          sectionKey="duration"
+          isExpanded={expandedSections.duration}
+          onToggle={() => toggleSection("duration")}
+        >
           <div className="px-1">
             <div className="relative pt-6 pb-2">
               <input
@@ -428,7 +454,12 @@ const MobileFiltersContent: React.FC<{
         </FilterSection>
 
         {/* Departure Time */}
-        <FilterSection title="Departure Time" sectionKey="departure">
+        <FilterSection
+          title="Departure Time"
+          sectionKey="departure"
+          isExpanded={expandedSections.departure}
+          onToggle={() => toggleSection("departure")}
+        >
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-gray-900 mb-2">
@@ -476,9 +507,9 @@ const MobileFiltersContent: React.FC<{
       <div className="sticky bottom-0 bg-white border-t border-gray-200 pt-4 pb-6 mt-6 -mx-6 px-6">
         <button
           onClick={handleApply}
-          className="w-full bg-blue-600 text-white py-3 rounded-lg font-semibold text-base active:scale-[0.98] transition-transform touch-manipulation"
+          className="w-full bg-blue-600 text-white py-3 rounded-2xl font-semibold text-base active:scale-[0.98] transition-transform touch-manipulation"
         >
-          Show flights
+          Apply Filter
         </button>
       </div>
     </div>

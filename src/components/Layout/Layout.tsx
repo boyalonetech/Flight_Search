@@ -97,8 +97,8 @@ export const Layout: React.FC = () => {
           </div>
 
           {/* Desktop Layout */}
-          <div className="lg:col-span-4 space-y-6 mt-50">
-            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 mt-20">
+          <div className="lg:col-span-4 space-y-6 md:mt-50">
+            <div className="grid grid-cols-1 lg:grid-cols-4 gap-6 md:mt-20">
               {/* Desktop Filters Sidebar (hidden on mobile) */}
               <div className="hidden lg:block lg:col-span-1">
                 <div className="sticky top-6 space-y-6">
@@ -114,7 +114,7 @@ export const Layout: React.FC = () => {
               {/* Main Content Area */}
               <div className="lg:col-span-3 space-y-6">
                 {/* Price Graph */}
-                <div className="bg-white rounded-xl border border-border shadow-sm overflow-hidden">
+                <div className="bg-white md:rounded-xl border border-border shadow-sm overflow-hidden">
                   <PriceGraph />
                 </div>
               </div>
@@ -162,7 +162,7 @@ export const Layout: React.FC = () => {
         onComplete={handleBookingComplete}
       />
 
-      {/* <Footer /> */}
+      <Footer />
     </div>
   );
 };

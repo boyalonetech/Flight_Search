@@ -27,7 +27,7 @@ export const Header: React.FC = () => {
 
   return (
     <header className="fixed md:fixed top-4 mb-4 z-20 w-full">
-      <div className="mx-6 px-4 lg:px-6 border-gray-300/50 backdrop-blur-2xl bg-white shadow-md rounded-3xl">
+      <div className="mx-6 px-4 lg:px-6 border-gray-300/50 backdrop-blur-2xl bg-white shadow-lg md:shadow-md rounded-3xl">
         {/* Desktop Navigation */}
         <nav className="hidden lg:flex items-center justify-between h-20">
           {/* LEFT - Logo */}
@@ -128,7 +128,7 @@ export const Header: React.FC = () => {
         </nav>
 
         {/* Mobile Navigation */}
-        <nav className="lg:hidden rounded-2xl bg-white flex items-center justify-between h-16 z-50 fixed inset-0">
+        <nav className="lg:hidden rounded-2xl shadow-md bg-white flex items-center justify-between h-16 z-50 fixed inset-0">
           {/* Mobile Logo */}
           <div className="flex items-center gap-3">
             <Link to="/" className="cursor-pointer">
